@@ -16,9 +16,9 @@ import {
 import { ApiOkResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 
-import { get } from 'env-var';
 import { ApiKeyAuthGuard } from '../auth/api-key-auth.guard';
 import { PrinterQueueService } from '../queue/printer-queue.service';
+import { isRedisConfigured } from '../queue/redis';
 import { PrintRunnerService } from '../whatever/print-runner.service';
 import { CollectService } from './collect.service';
 import { PrintDto } from './dto/print.dto';
@@ -56,7 +56,7 @@ export class PrintNowController {
   ): Promise<StreamableFile | string> {
     const options = this.printOptions.create(query, body, files);
 
-    if (get('REDIS_URL').asUrlObject() !== undefined) {
+    if (isRedisConfigured()) {
       const job = await this.printerQueueService.addPrintJob(options, PRIORITY);
 
       let jobReturnValue = null;

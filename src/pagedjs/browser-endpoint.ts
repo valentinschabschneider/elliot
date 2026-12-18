@@ -21,9 +21,8 @@ export function describeBrowserError(
   endpoint: string | undefined,
   message: string,
 ): string {
-  if (!endpoint) {
-    return `Could not start a browser, set BROWSERLESS_ENDPOINT to use Browserless: ${message}`;
-  }
+  // Only while debugging
+  if (!endpoint) return `Could not start a browser: ${message}`;
 
   // Some messages contain the whole address
   const details = message.replaceAll(endpoint, hideSecrets(endpoint));

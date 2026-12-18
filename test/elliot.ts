@@ -7,17 +7,40 @@ export const API_KEY = 'test';
 
 const root = join(__dirname, '..');
 
+/**
+ * Every service that runs at the same time needs a database of its own, they
+ * would work on the same queue otherwise.
+ */
+export function redisDatabase(number: number): string | undefined {
+  const url = process.env.REDIS_URL;
+
+  return url && new URL(`/${number}`, url).href;
+}
+
+/** With a fixed port, the tests could talk to a service of another test run. */
+async function findFreePort(): Promise<number> {
+  const server = createServer();
+
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+
+  const { port } = server.address() as AddressInfo;
+
+  await new Promise((resolve) => server.close(resolve));
+
+  return port;
+}
+
 /** Runs the built service the way it runs in production. */
 export class Elliot {
   private process: ChildProcess;
   private output = '';
 
-  constructor(
-    private readonly port: number,
-    private readonly env: Record<string, string> = {},
-  ) {}
+  private port: number;
+
+  constructor(private readonly env: Record<string, string> = {}) {}
 
   async start(): Promise<void> {
+    this.port = await findFreePort();
     this.process = spawn(process.execPath, ['dist/main'], {
       cwd: root,
       env: {

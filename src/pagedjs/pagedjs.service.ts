@@ -1,12 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Printer, PrinterOptions, RenderInput } from 'pagedjs-cli';
-import {
-  FrameAddScriptTagOptions,
-  FrameAddStyleTagOptions,
-} from 'puppeteer-core';
+import { FrameAddScriptTagOptions, FrameAddStyleTagOptions } from 'puppeteer';
 
 import { describeBrowserError } from './browser-endpoint';
+import { LocalBrowserService } from './local-browser.service';
 import { PagedJsException } from './pagedjs.exception';
 import { PrintStep } from './print-step.enum';
 
@@ -30,7 +28,17 @@ function toPuppeteerCookie(cookieObj: any): Record<string, any> {
   return cookie;
 }
 
-async function openBrowser(printer: Printer): Promise<void> {
+async function openBrowser(
+  printer: Printer,
+  localBrowser: LocalBrowserService,
+  signal: AbortSignal,
+): Promise<void> {
+  // For debugging, every print opens a window that stays open
+  if (!printer.browserWSEndpoint && !printer.debug) {
+    printer.browser = await localBrowser.open(signal);
+    return;
+  }
+
   try {
     await printer.setup();
   } catch (error) {
@@ -48,8 +56,10 @@ async function openBrowser(printer: Printer): Promise<void> {
  */
 async function runPrint<T>(
   printer: Printer,
+  localBrowser: LocalBrowserService,
   print: () => Promise<T>,
 ): Promise<T> {
+  const abort = new AbortController();
   let timer: NodeJS.Timeout;
 
   const limit = new Promise<never>((_, reject) => {
@@ -63,9 +73,14 @@ async function runPrint<T>(
   });
 
   try {
-    return await Promise.race([openBrowser(printer).then(print), limit]);
+    return await Promise.race([
+      openBrowser(printer, localBrowser, abort.signal).then(print),
+      limit,
+    ]);
   } finally {
     clearTimeout(timer);
+    // If it still waits for the local browser, there is nothing to close yet
+    abort.abort(new Error('The print was stopped'));
 
     if (!printer.debug) void printer.close();
   }
@@ -78,6 +93,7 @@ export class PagedJsService {
   constructor(
     private readonly configService: ConfigService,
     @Inject('PRINTER') private readonly CPrinter: typeof Printer,
+    private readonly localBrowser: LocalBrowserService,
   ) {}
 
   public createPrinter(
@@ -167,7 +183,7 @@ export class PagedJsService {
     currentStepCallback(PrintStep.LOADING);
 
     try {
-      const file = await runPrint<Uint8Array>(printer, () =>
+      const file = await runPrint<Uint8Array>(printer, this.localBrowser, () =>
         printer.pdf(input, {
           outlineTags: ['h1', 'h2', 'h3'], // TODO: research meaning and make configurable
           width: undefined,
@@ -196,7 +212,7 @@ export class PagedJsService {
     currentStepCallback(PrintStep.LOADING);
 
     try {
-      const html = await runPrint(printer, async () => {
+      const html = await runPrint(printer, this.localBrowser, async () => {
         const page = await printer.preview(input);
 
         this.logger.log('Generated');

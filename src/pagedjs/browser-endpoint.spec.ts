@@ -26,9 +26,9 @@ describe('describeBrowserError', () => {
     );
   });
 
-  it('mentions the setting if there is no address', () => {
-    expect(describeBrowserError(undefined, 'No Chrome')).toContain(
-      'BROWSERLESS_ENDPOINT',
+  it('works without an address', () => {
+    expect(describeBrowserError(undefined, 'No Chrome')).toBe(
+      'Could not start a browser: No Chrome',
     );
   });
 });

@@ -29,13 +29,11 @@ import {
 } from 'rxjs';
 
 import { ConfigService } from '@nestjs/config';
-import { get } from 'env-var';
 import { ApiKeyAuthGuard } from '../auth/api-key-auth.guard';
 import { JobProgress } from '../queue/job-progress.enum';
 import { PrintSoonCreateDto } from '../queue/print-soon-create.dto';
 import { PrintSoonStatusDto } from '../queue/print-soon-status.dto';
 import { PrinterQueueService } from '../queue/printer-queue.service';
-import { RedisNotConfiguredException } from '../queue/redis.exception';
 import { CollectService } from './collect.service';
 import { PrintUrlCallbackOptionalDto } from './dto/print-url-callback-optional.dto';
 import { CollectDto } from './dto/print-url-optional.dto';
@@ -71,9 +69,6 @@ export class PrintSoonController {
     @Body() body: PrintBody,
     @UploadedFiles() files?: PrintFiles,
   ): Promise<PrintSoonCreateDto> {
-    if (get('REDIS_URL').asUrlObject() === undefined)
-      throw new RedisNotConfiguredException();
-
     const job = await this.printerQueueService.addPrintJob(
       this.printOptions.create(query, body, files),
       PRIORITY,

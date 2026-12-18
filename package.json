@@ -47,7 +47,7 @@
     "passport-custom": "^1.2.1",
     "passport-headerapikey": "^1.2.2",
     "pdf-lib": "^1.17.1",
-    "puppeteer-core": "^26.3.0",
+    "puppeteer": "^26.3.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.2.0",
     "toastify-js": "^1.12.0"

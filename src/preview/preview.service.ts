@@ -5,7 +5,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   FrameAddScriptTagOptions,
   FrameAddStyleTagOptions,
-} from 'puppeteer-core';
+} from 'puppeteer';
 
 @Injectable()
 export class PreviewService {

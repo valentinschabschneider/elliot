@@ -8,6 +8,7 @@ function createPrinter(pdf: () => Promise<Uint8Array>, timeout = 50): any {
   return {
     timeout,
     debug: false,
+    browserWSEndpoint: 'ws://browser.test',
     pdf,
     setup: jest.fn(async () => undefined),
     close: jest.fn(async () => undefined),
@@ -15,7 +16,7 @@ function createPrinter(pdf: () => Promise<Uint8Array>, timeout = 50): any {
 }
 
 describe('PagedJsService', () => {
-  const service = new PagedJsService(new ConfigService(), null);
+  const service = new PagedJsService(new ConfigService(), null, null);
 
   it('returns the file and closes the browser', async () => {
     const file = new Uint8Array([1, 2]);

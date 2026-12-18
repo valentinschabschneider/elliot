@@ -6,6 +6,7 @@ import bodyParser from 'body-parser';
 import { Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { getMaxHtmlSize } from './common/html-size';
+import { isRedisConfigured } from './queue/redis';
 
 const logger = new Logger('AuthConfiguration');
 
@@ -36,8 +37,13 @@ async function bootstrap() {
 
   app.use(bodyParser.text({ type: 'text/html', limit: getMaxHtmlSize() }));
 
-  if (process.env.REDIS_URL === undefined)
-    logger.warn('No redis configured! Print soon feature unavailable.');
+  if (!isRedisConfigured())
+    logger.log(
+      'Redis is not configured. Jobs of print/soon are kept in memory, they are lost on a restart and only work with a single instance.',
+    );
+
+  // Closes the browser and the queues
+  app.enableShutdownHooks();
 
   await app.listen(parseInt(process.env.PORT, 10) || 3000);
 }

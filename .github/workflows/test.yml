@@ -45,3 +45,23 @@ jobs:
       - run: pnpm run build
       - run: pnpm test
       - run: pnpm run test:e2e
+
+  # The image on its own, without Redis and Browserless
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t elliot .
+      - run: docker build --target build -t elliot-build .
+      - name: Add the tests to the image
+        run: |
+          docker build -t elliot-test - <<'EOF'
+          FROM elliot
+          COPY --from=elliot-build /usr/src/app /app
+          WORKDIR /app
+          ENV NODE_ENV=test
+          EOF
+      - run: >
+          docker run --rm --cap-add=SYS_ADMIN -e TEST_HOST=127.0.0.1 elliot-test
+          --experimental-vm-modules node_modules/jest/bin/jest.js --config test/jest-e2e.json

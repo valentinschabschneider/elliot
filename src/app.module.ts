@@ -29,7 +29,7 @@ import { WhateverModule } from './whatever/whatever.module';
     PreviewModule,
     PagedjsModule,
     BullModule.forRoot({
-      url: get('REDIS_URL') ? get('REDIS_URL').asUrlString() : null,
+      url: get('REDIS_URL').asUrlString(),
     }),
     ...queueDashboardImports(),
     QueueModule,

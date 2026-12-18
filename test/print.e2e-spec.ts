@@ -3,7 +3,7 @@ import { readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-import { Elliot, PageServer } from './elliot';
+import { Elliot, PageServer, redisDatabase } from './elliot';
 
 const pagedJsSource = readFileSync(
   join(__dirname, '../node_modules/pagedjs-cli/dist/browser.js'),
@@ -119,15 +119,14 @@ describe('Printing', () => {
     '/invoices/1': createHtml('<script src="/data.js"></script>'),
     '/configured.js': `document.documentElement.dataset.configured = 'yes'`,
   });
-  const elliot = new Elliot(3198);
+  const elliot = new Elliot();
   let elliotWithScript: Elliot;
 
   beforeAll(async () => {
     await server.start();
-    elliotWithScript = new Elliot(3199, {
+    elliotWithScript = new Elliot({
       ADDITIONAL_SCRIPTS: JSON.stringify([`${server.localUrl}/configured.js`]),
-      // Another database, both would work on the same queue otherwise
-      REDIS_URL: new URL('/1', process.env.REDIS_URL).href,
+      REDIS_URL: redisDatabase(1),
     });
     await Promise.all([elliot.start(), elliotWithScript.start()]);
   });
@@ -543,9 +542,8 @@ describe('Printing', () => {
   });
 
   describe('without Browserless', () => {
-    const broken = new Elliot(3197, {
-      // Others would do its jobs otherwise
-      REDIS_URL: new URL('/2', process.env.REDIS_URL).href,
+    const broken = new Elliot({
+      REDIS_URL: redisDatabase(2),
       BROWSERLESS_ENDPOINT: 'ws://127.0.0.1:9/chromium?token=secret-token',
     });
 
@@ -576,25 +574,22 @@ describe('Printing', () => {
       expect(await response.json()).toEqual({
         status: 'error',
         browser: 'down',
-        redis: 'up',
+        ...(process.env.REDIS_URL && { redis: 'up' }),
       });
       expect(broken.logs).not.toContain('secret-token');
     });
   });
 
   describe('logs', () => {
-    const withoutRedis = new Elliot(3196, { REDIS_URL: undefined });
+    const withoutRedis = new Elliot({ REDIS_URL: undefined });
 
+    beforeAll(() => withoutRedis.start());
     afterAll(() => withoutRedis.stop());
 
     it.each([
       ['with', elliot],
       ['without', withoutRedis],
     ])('contain every print %s Redis', async (_, service) => {
-      // Started here, because it connects to the default port of Redis and
-      // would take the jobs of the other one
-      if (service === withoutRedis) await service.start();
-
       await expectInvoicePdf(
         await service.print({ outputType: 'pdf' }, createHtml()),
       );
@@ -612,6 +607,38 @@ describe('Printing', () => {
     });
   });
 
+  it('recovers from a document that never stops', async () => {
+    const response = await elliot.print(
+      { outputType: 'pdf', timeout: '2000' },
+      createHtml('', '<script>setTimeout(() => { while (true); })</script>'),
+    );
+
+    expect(await response.text()).toContain('longer than 2000 ms');
+    await expectInvoicePdf(
+      await elliot.print({ outputType: 'pdf' }, createHtml()),
+    );
+  });
+
+  it('does not share cookies between prints', async () => {
+    const path = '/invoices/1';
+    const print = (query: Record<string, string>) =>
+      elliot.print({
+        outputType: 'pdf',
+        url: `${server.browserUrl}${path}`,
+        ...query,
+      });
+
+    await expectInvoicePdf(await print({ cookie: 'leak=yes; Path=/' }));
+    expect(server.requestsTo(path).at(-1).request.headers.cookie).toContain(
+      'leak=yes',
+    );
+
+    await expectInvoicePdf(await print({}));
+    expect(
+      server.requestsTo(path).at(-1).request.headers.cookie,
+    ).toBeUndefined();
+  });
+
   it('is healthy', async () => {
     const response = await elliot.request('GET', '/health', {}, undefined, {});
 
@@ -619,7 +646,7 @@ describe('Printing', () => {
     expect(await response.json()).toEqual({
       status: 'ok',
       browser: 'up',
-      redis: 'up',
+      ...(process.env.REDIS_URL && { redis: 'up' }),
     });
   });
 

@@ -1,9 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { get } from 'env-var';
 
 import { describeBrowserError } from '../pagedjs/browser-endpoint';
+import { LocalBrowserService } from '../pagedjs/local-browser.service';
 import { PrinterQueueService } from '../queue/printer-queue.service';
+import { isRedisConfigured } from '../queue/redis';
 import { HealthDto } from './health.dto';
 
 const TIMEOUT = 3000;
@@ -15,20 +16,22 @@ export class HealthService {
   constructor(
     private readonly configService: ConfigService,
     private readonly printerQueueService: PrinterQueueService,
+    private readonly localBrowser: LocalBrowserService,
   ) {}
 
   async check(): Promise<HealthDto> {
     const endpoint = this.configService.get<string>('browserEndpoint');
 
     const [browser, redis] = await Promise.all([
-      endpoint && this.isUp(() => this.checkBrowser(endpoint)),
-      get('REDIS_URL').asString() &&
-        this.isUp(() => this.printerQueueService.ping()),
+      this.isUp(() =>
+        endpoint ? this.checkBrowser(endpoint) : this.localBrowser.ping(),
+      ),
+      isRedisConfigured() && this.isUp(() => this.printerQueueService.ping()),
     ]);
 
     return {
       status: browser === 'down' || redis === 'down' ? 'error' : 'ok',
-      ...(browser && { browser }),
+      browser,
       ...(redis && { redis }),
     };
   }

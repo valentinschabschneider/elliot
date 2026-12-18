@@ -40,12 +40,35 @@ FROM node:24-slim AS deploy
 
 WORKDIR /usr/src/app
 
+# Chromium prints if Browserless is not configured. Without the fonts, text in
+# many languages and emojis would be missing.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        chromium \
+        chromium-sandbox \
+        fonts-dejavu \
+        fonts-freefont-ttf \
+        fonts-ipafont-gothic \
+        fonts-liberation \
+        fonts-noto-color-emoji \
+        fonts-noto-core \
+        fonts-wqy-zenhei \
+        ghostscript \
+        tini \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=prod-deps /usr/src/app/node_modules ./node_modules
 COPY --from=build /usr/src/app/dist ./dist
 
-RUN apt-get update \
-    && apt-get install -y ghostscript
-
 ENV NODE_ENV=production
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+# The sandbox of Chromium doesn't work as root
+USER node
+
+EXPOSE 3000
+
+# Passes signals on and cleans up the processes that Chromium leaves behind
+ENTRYPOINT ["tini", "--", "docker-entrypoint.sh"]
 
 CMD ["dist/main"]

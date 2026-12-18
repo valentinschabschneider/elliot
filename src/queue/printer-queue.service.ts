@@ -6,7 +6,6 @@ import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import type { Job, Queue } from 'bull';
 
-import { get } from 'env-var';
 import { PrintOptions } from '../whatever/print-options.interface'; // TODO: mabye put somewhere else
 import { PrintStatus } from './print-status.interface';
 
@@ -33,7 +32,7 @@ export class PrinterQueueService {
     return job;
   }
 
-  /** Fails if Redis can't be reached. */
+  /** Fails if Redis can't be reached. Only for a queue with Redis. */
   public async ping(): Promise<void> {
     await this.printerQueue.client.ping();
   }
@@ -79,17 +78,15 @@ export class PrinterQueueService {
 
   @Cron('0 * * * * *')
   async handleCron() {
-    if (get('REDIS_URL').asUrlObject() !== undefined) {
-      this.logger.log('Clean printer queue');
+    this.logger.debug('Clean printer queue');
 
-      const persistPeriod = this.configService.get<number>('persistPeriod');
+    const persistPeriod = this.configService.get<number>('persistPeriod');
 
-      await Promise.all([
-        this.printerQueue.clean(persistPeriod, 'completed'),
-        this.printerQueue.clean(persistPeriod, 'failed'),
-        this.callbackerQueue.clean(persistPeriod, 'completed'),
-        this.callbackerQueue.clean(persistPeriod, 'failed'),
-      ]);
-    }
+    await Promise.all([
+      this.printerQueue.clean(persistPeriod, 'completed'),
+      this.printerQueue.clean(persistPeriod, 'failed'),
+      this.callbackerQueue.clean(persistPeriod, 'completed'),
+      this.callbackerQueue.clean(persistPeriod, 'failed'),
+    ]);
   }
 }

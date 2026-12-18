@@ -6,6 +6,27 @@
 
 Elliot is a web service that converts HTML to PDFs with [Paged.js](https://pagedjs.org).
 
+## Getting started
+
+```sh
+docker run -p 3000:3000 --cap-add=SYS_ADMIN -e API_KEY=secret valentinschabschneider/elliot
+```
+
+This is everything that is needed to print:
+
+```sh
+curl "http://localhost:3000/print/now?outputType=pdf" -H "X-API-KEY: secret" -H "Content-Type: text/html" -d "<h1>Hello</h1>" -o hello.pdf
+```
+
+The image contains Chromium. Its sandbox protects Elliot from the documents that are printed and needs `--cap-add=SYS_ADMIN`, in a compose file `cap_add: [SYS_ADMIN]`. If you only print documents that you trust, you can use `CHROMIUM_SANDBOX=false` instead.
+
+### Larger setups
+
+- With `BROWSERLESS_ENDPOINT`, Elliot prints with [Browserless](https://www.browserless.io) and does not start Chromium. `--cap-add=SYS_ADMIN` is not needed then.
+- With `REDIS_URL`, the print jobs are stored in Redis. Without it they are kept in memory. Waiting jobs and results that were not collected are then lost when Elliot restarts, and every instance only knows its own jobs.
+
+There is an example with both in [docs/docker](/docs/docker).
+
 ## Demo
 
 Check out the [repo (valentinschabschneider/elliot-demo)](https://github.com/valentinschabschneider/elliot-demo) or the hosted version at https://elliot-demo.pages.dev.
@@ -106,7 +127,7 @@ Print 2f6c1c9e-... finished after 1840 ms
 
 ### Health check
 
-`GET /health` checks if Browserless and Redis can be reached and needs no API key. It answers with the status 200 and `{ "status": "ok", "browser": "up", "redis": "up" }`, or with 503 if one of them is down. What is not configured is left out. The reason is in the log. Elliot itself works if there is any answer, so don't restart it because of a 503.
+`GET /health` checks if the browser (Browserless or the local Chromium) and Redis can be reached and needs no API key. It answers with the status 200 and `{ "status": "ok", "browser": "up", "redis": "up" }`, or with 503 if one of them is down. Without `REDIS_URL`, `redis` is left out. The reason is in the log. Elliot itself works if there is any answer, so don't restart it because of a 503.
 
 ## Configuration
 
@@ -114,9 +135,12 @@ Print 2f6c1c9e-... finished after 1840 ms
 
 | Name                        | Description                                                                                                          | Default |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------- |
-| REDIS_URL                   | Used for queue management. If not set, print soon feature is unavailable.                                            |         |
+| REDIS_URL                   | Where the print jobs are stored. If not set, they are kept in memory.                                                |         |
 | API_KEY                     | Highly recomended if not run in a private network.                                                                   |         |
-| BROWSERLESS_ENDPOINT        | Not strictly required but it will not work without it with the docker image.                                         |         |
+| BROWSERLESS_ENDPOINT        | The browser to print with. If not set, Elliot starts Chromium itself.                                                 |         |
+| BROWSER_CONCURRENCY         | How many documents the local Chromium prints at the same time. The others wait, which counts towards the timeout.    | 5       |
+| CHROMIUM_SANDBOX            | Set it to `false` to start the local Chromium without its sandbox. Only do this for documents that you trust.        | true    |
+| QUEUE_CONCURRENCY           | How many jobs of the queue are processed at the same time.                                                           | 1       |
 | MAX_TIMEOUT                 | Maximum amount of miliseconds that the generation should last, hooks included. Will cancel the request when reached. | 10000   |
 | PERSIST_PERIOD              | How long finished and failed jobs should be persisted in miliseconds if not cleaned up on collect.                   | 3600000 |
 | ADDITIONAL_SCRIPTS          | Additional js code that will be run in every print. Very useful for handlers.                                        | []      |
@@ -143,4 +167,4 @@ For your convenience Elliot exposes a view static files that can come in handy (
 
 Use the included `.devcontainer` as your dev environment.
 
-`pnpm test` runs the unit tests. The print tests (`pnpm run build && pnpm run test:e2e`) need Redis and Browserless, set `REDIS_URL` and `BROWSERLESS_ENDPOINT` for them. Pages are served from your machine. If the browser can't reach it as `host.docker.internal`, set `TEST_HOST`. The PDF/A tests also need Ghostscript and [veraPDF](https://verapdf.org), set `VERAPDF` to its command. They are skipped without it.
+`pnpm test` runs the unit tests. The print tests (`pnpm run build && pnpm run test:e2e`) run with Redis and Browserless if `REDIS_URL` and `BROWSERLESS_ENDPOINT` are set, and without them otherwise. Pages are served from your machine. The browser has to reach it as `host.docker.internal`. If it can't, set `TEST_HOST`, for the local Chromium to `127.0.0.1`. The PDF/A tests also need Ghostscript and [veraPDF](https://verapdf.org), set `VERAPDF` to its command. They are skipped without it.

@@ -17,7 +17,7 @@ export class HealthController {
   @Get()
   @ApiOkResponse({ description: 'Everything is up.', type: HealthDto })
   @ApiServiceUnavailableResponse({
-    description: 'Browserless or Redis is down.',
+    description: 'The browser or Redis is down.',
     type: HealthDto,
   })
   async check(
