@@ -4,10 +4,23 @@ import { join } from 'path';
 
 import { Elliot, PageServer } from './elliot';
 
-const pagedJs = `<script>${readFileSync(
+const pagedJsSource = readFileSync(
   join(__dirname, '../node_modules/pagedjs-cli/dist/browser.js'),
   'utf8',
-).replace(/<\/script/gi, '<\\/script')}</script>`;
+);
+const pagedJs = `<script>${pagedJsSource.replace(
+  /<\/script/gi,
+  '<\\/script',
+)}</script>`;
+
+// The way apps load their scripts, after the load event of the page
+const latePagedJs = `<script>
+  addEventListener('load', () => setTimeout(() => {
+    document.head.append(
+      Object.assign(document.createElement('script'), { src: '/paged.js' }),
+    );
+  }, 500));
+</script>`;
 
 // Counts how often the hooks run and if `after` runs before the pagination
 const hooks = `<script>
@@ -57,6 +70,8 @@ describe('Printing', () => {
   const server = new PageServer({
     '/page': createHtml(),
     '/page-with-pagedjs': createHtml(hooks + pagedJs),
+    '/page-with-late-pagedjs': createHtml(latePagedJs),
+    '/paged.js': pagedJsSource,
     '/configured.js': `document.documentElement.dataset.configured = 'yes'`,
   });
   const elliot = new Elliot(3198);
@@ -101,6 +116,25 @@ describe('Printing', () => {
           createHtml(pagedJs),
         ),
       );
+    });
+
+    it('waits for a page that loads Paged.js late', async () => {
+      await expectInvoicePdf(
+        await elliot.print({
+          outputType: 'pdf',
+          injectPolyfill: 'false',
+          url: `${server.browserUrl}/page-with-late-pagedjs`,
+        }),
+      );
+    });
+
+    it('says when Paged.js is missing', async () => {
+      const response = await elliot.print(
+        { outputType: 'pdf', injectPolyfill: 'false', timeout: '2000' },
+        createHtml(),
+      );
+
+      expect(await response.text()).toContain('did not load Paged.js');
     });
 
     it('prints 2 MB of html and refuses more than the limit', async () => {

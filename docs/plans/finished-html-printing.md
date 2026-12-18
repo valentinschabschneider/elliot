@@ -1,6 +1,6 @@
 # Printing finished HTML from SvelteKit
 
-Status: stages 1 and 2 are implemented, the rest is a proposal. Written 2026-12-18 and revised
+Status: stages 1 to 3 are implemented, the rest is a proposal. Written 2026-12-18 and revised
 after an independent review the same day. The findings describe Elliot 0.6.1, before
 stage 1.
 
@@ -50,6 +50,10 @@ code only). The full Elliot service with Browserless was not run.
 | S3 | Handlers are imported without waiting for them, so they may register after pagination has started. | read |
 | S4 | `injectPolyfill` defaults to true, so Elliot loads a second Paged.js on top of the bundled one. The document is then paginated twice. The README does not mention it. | tested |
 | S5 | `ImageLoadingHandler` does not return its promise, so it does not delay anything. Paged.js already waits for images during layout, so it may not be needed. The copy in Elliot's `src/static/handler` has the same problem. | read |
+
+Found while working on stage 3 (tested): production builds with the published 0.0.4
+contain no Paged.js, because `sideEffects` in its `package.json` let bundlers drop it.
+Elliot then has to inject it, which hid S4 in production.
 
 ### The approach works in SvelteKit
 
@@ -130,6 +134,18 @@ hooks running once, a hanging document failing at the limit, and an offline prin
 
 Done when the example page shows that `config` and the repeating header take effect
 on every load.
+
+### Package layout
+
+elliot-svelte moved from the deckweiss organization to
+[valentinschabschneider/elliot-svelte](https://github.com/valentinschabschneider/elliot-svelte)
+and is one package with an import for each part, so that preview and finished HTML
+always use the same Paged.js, styles and handlers:
+
+- `elliot-svelte`: the preview component, page styles and handlers
+- `elliot-svelte/kit`: `renderPrintable` (stage 4)
+- `elliot-svelte/vite`: the plugin that embeds print CSS and fonts (stage 4)
+- `elliot-svelte/api`: the wrapper for Elliot's API, without Svelte (stage 5)
 
 ### Stage 4: page to finished HTML (elliot-svelte)
 

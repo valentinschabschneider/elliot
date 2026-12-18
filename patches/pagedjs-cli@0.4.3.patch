@@ -1,8 +1,8 @@
 diff --git a/src/printer.js b/src/printer.js
-index 206b4fcad71822e5c92b36fb469346a4cdd56bfb..709c1eedc2234cf89e085a3a8404c5e7293bb920 100644
+index 206b4fcad71822e5c92b36fb469346a4cdd56bfb..5f8162ec7646a9c1308628e9bee8a5654cfe2210 100644
 --- a/src/printer.js
 +++ b/src/printer.js
-@@ -1,403 +1,553 @@
+@@ -1,403 +1,564 @@
 -import EventEmitter from "events";
 -import puppeteer from "puppeteer";
 +import EventEmitter from 'events';
@@ -666,6 +666,17 @@ index 206b4fcad71822e5c92b36fb469346a4cdd56bfb..709c1eedc2234cf89e085a3a8404c5e7
 +        await page.addScriptTag({
 +          path: scriptPath,
 +        });
++      } else {
++        // Apps like SvelteKit load their scripts after the load event
++        await page
++          .waitForFunction(() => window.PagedPolyfill !== undefined, {
++            timeout: this.timeout / 2,
++          })
++          .catch((error) => {
++            throw error.name === 'TimeoutError'
++              ? new Error('The document did not load Paged.js')
++              : error;
++          });
 +      }
 +
 +      for (const style of this.styles) {
