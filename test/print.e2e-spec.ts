@@ -66,8 +66,8 @@ describe('Printing', () => {
     await server.start();
     elliotWithScript = new Elliot(3199, {
       ADDITIONAL_SCRIPTS: JSON.stringify([`${server.localUrl}/configured.js`]),
-      // Both would work on the same queue otherwise
-      REDIS_URL: undefined,
+      // Another database, both would work on the same queue otherwise
+      REDIS_URL: new URL('/1', process.env.REDIS_URL).href,
     });
     await Promise.all([elliot.start(), elliotWithScript.start()]);
   });
