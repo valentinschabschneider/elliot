@@ -9,6 +9,18 @@ import { CookieDto } from '../print/dto/print.dto';
 import { PrintInput } from './print-input.interface';
 import { IPrintService } from './print.service.interface';
 
+// The image quality is what Ghostscript uses for the resolution by default
+const compressionLevels: Record<
+  number,
+  { resolution: Resolution; imageQuality: number }
+> = {
+  1: { resolution: 'default', imageQuality: 300 },
+  2: { resolution: 'prepress', imageQuality: 300 },
+  3: { resolution: 'printer', imageQuality: 300 },
+  4: { resolution: 'ebook', imageQuality: 150 },
+  5: { resolution: 'screen', imageQuality: 72 },
+};
+
 @Injectable()
 export class PrintPdfService implements IPrintService {
   private readonly logger = new Logger(PrintPdfService.name);
@@ -52,32 +64,10 @@ export class PrintPdfService implements IPrintService {
     ) {
       currentStepCallback(PrintStep.COMPRESSING);
 
-      let resolution: Resolution;
-      switch (compressionLevel) {
-        case 1:
-          resolution = 'default';
-          break;
-        case 2:
-          resolution = 'prepress';
-          break;
-        case 3:
-          resolution = 'printer';
-          break;
-        case 4:
-          resolution = 'ebook';
-          break;
-        case 5:
-          resolution = 'screen';
-          break;
-        default:
-          resolution = 'default';
-          break;
-      }
-
-      file = await compressPDF(Buffer.from(file), {
-        resolution,
-        imageQuality: null,
-      });
+      file = await compressPDF(
+        Buffer.from(file),
+        compressionLevels[compressionLevel] ?? compressionLevels[1],
+      );
 
       this.logger.log('Compressed');
     }

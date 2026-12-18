@@ -18,7 +18,7 @@ import {
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
-import { Response } from 'express';
+import type { Response } from 'express';
 
 import { get } from 'env-var';
 import { ApiKeyAuthGuard } from '../auth/api-key-auth.guard';
@@ -130,7 +130,7 @@ export class PrintNowController {
         injectPolyfill,
         httpHeaders,
         cookies,
-        async (_) => null,
+        async () => null,
         compressionLevel,
         offline,
       );

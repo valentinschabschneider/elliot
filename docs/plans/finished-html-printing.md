@@ -178,7 +178,8 @@ Done when preview and PDF have the same page breaks in Chromium.
 
 ### Stage 6: SvelteKit 3 and one real invoice
 
-Test on SvelteKit 3, then move one real invoice over and compare the PDFs. URL
+Done early: elliot-svelte is built with SvelteKit 3 and tested with 2 and 3. Still open:
+move one real invoice over and compare the PDFs. URL
 printing stays available.
 
 ### Later: Chromium's own paging

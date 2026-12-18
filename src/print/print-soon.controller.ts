@@ -22,7 +22,7 @@ import {
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
-import { Response } from 'express';
+import type { Response } from 'express';
 import {
   Observable,
   concatMap,
@@ -176,11 +176,9 @@ export class PrintSoonController {
           !status.error,
         true,
       ),
-      map(
-        (status): MessageEvent => ({
-          data: status,
-        }),
-      ),
+      map((status): MessageEvent => ({
+        data: status,
+      })),
     );
   }
 

@@ -5,7 +5,7 @@ import {
   Process,
   Processor,
 } from '@nestjs/bull';
-import { Job, Queue } from 'bull';
+import type { Job, Queue } from 'bull';
 import { get } from 'env-var';
 
 import { Logger } from '@nestjs/common';

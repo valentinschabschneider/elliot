@@ -11,6 +11,8 @@ COPY . .
 FROM base AS prod-deps
 
 ENV PUPPETEER_SKIP_DOWNLOAD=true
+# The last stage installs Ghostscript
+ENV COMPRESS_PDF_SKIP_DOWNLOAD=true
 
 RUN --mount=type=cache,id=s/a9650354-4631-43f2-a069-a098c18071b9-pnpm,target=/pnpm/store pnpm install --prod --frozen-lockfile
 
@@ -28,6 +30,8 @@ RUN rm -rf node_modules/swagger-ui-dist/*.map
 FROM base AS build
 
 ENV PUPPETEER_SKIP_DOWNLOAD=true
+# The last stage installs Ghostscript
+ENV COMPRESS_PDF_SKIP_DOWNLOAD=true
 
 RUN --mount=type=cache,id=s/a9650354-4631-43f2-a069-a098c18071b9-pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 RUN pnpm run build
