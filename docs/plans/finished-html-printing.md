@@ -77,6 +77,11 @@ Two things do not work by themselves:
 | `@sveltejs/kit` | 2 | 3.5.3 | Version 3 rejects `svelte.config.js`; configuration moved into the Vite plugin. The helper has to be tested on both. |
 | Chromium | Browserless 2.31 | newer | Since 131 it supports page margin boxes and counters natively. In our test it also repeated table headers without Paged.js. |
 
+Paged.js 2.0 is in active development, with no release or date as of 2026-12-18.
+Work happens on the `pagedNG` branch, in open pull requests and in the separate
+`fragmentainers` engine, which has code and tests for repeating table headers (not
+tried here). Decision: stay on 0.4.3 and keep Paged.js easy to swap.
+
 ## Stages
 
 Each stage is its own branch and pull request.
@@ -137,6 +142,9 @@ on every load.
   configurable address.
 - Remove all scripts except those marked to be kept, then add one minified Paged.js
   and the chosen handlers, escaping `</script`.
+- Keep Paged.js behind one small internal module: which script is added, how handlers
+  are registered and how pagination starts. Nothing else in the package uses the
+  Paged.js API directly, so a later move to 2.0 touches one place.
 - Document the route setup: app navigation and analytics in an `(app)` group, print
   pages in a `(print)` group, and nothing but the bare minimum in the root layout.
 
