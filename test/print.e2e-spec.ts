@@ -1,7 +1,8 @@
-import { execFileSync } from 'child_process';
+import { execFile, execFileSync } from 'child_process';
 import { readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { promisify } from 'util';
 
 import { Elliot, PageServer, redisDatabase } from './elliot';
 
@@ -85,11 +86,14 @@ async function validatePdfa(response: Response, level: string) {
   writeFileSync(path, Buffer.from(await response.arrayBuffer()));
 
   try {
-    return execFileSync(
-      command,
-      [...args, '-f', level, '--format', 'text', '-v', path],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
-    );
+    // Takes some seconds. If it blocked the tests, they would not notice that
+    // Elliot closes the unused connection, and the next request would fail.
+    const { stdout } = await promisify(execFile)(command, [
+      ...args,
+      ...['-f', level, '--format', 'text', '-v', path],
+    ]);
+
+    return stdout;
   } catch (error) {
     // It also fails if the PDF is not valid
     return error.stdout || `${error}`;
