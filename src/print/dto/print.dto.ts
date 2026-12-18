@@ -82,6 +82,9 @@ export class CookieDto {
   @ApiPropertyOptional({ description: 'Cookie domain' })
   domain?: string;
 
+  /** Where a cookie without a domain belongs to, can't be set by the caller. */
+  url?: string;
+
   @IsOptional()
   @IsDate()
   @Transform(({ value }) => (value instanceof Date ? value : new Date(value)))
@@ -196,7 +199,7 @@ export class PrintDto {
   @Expose({ name: 'cookie' })
   @ApiPropertyOptional({
     description:
-      'Cookies to pass through. Example: "sessionId=abc123; Path=/; Domain=example.com; Expires=Wed, 21 Oct 2025 07:28:00 GMT; Max-Age=3600; Secure; HttpOnly; SameSite=Strict"',
+      'Cookies to pass through. Without a Domain they are sent to the host of the url. Example: "sessionId=abc123; Path=/; Domain=example.com; Expires=Wed, 21 Oct 2025 07:28:00 GMT; Max-Age=3600; Secure; HttpOnly; SameSite=Strict"',
     default: [],
   })
   cookies?: CookieDto[];

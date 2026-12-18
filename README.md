@@ -56,6 +56,10 @@ With `offline=true` nothing is loaded from the network during the print. This on
 
 `callbackUrl` is called with the job id and status when a job is done. The `httpHeader` values are only used to load the page and are not sent to the callback.
 
+### Cookies
+
+`cookie` takes the same format as a `Set-Cookie` header, for example `session=abc; Path=/`. Without a `Domain` the cookie is only sent to the host of `url`. Raw HTML has no host, so there every cookie needs a `Domain`.
+
 ### Output types
 
 Elliot is able to output PDF's and HTML. The HTML output is a kind of preview of what the generated PDF would look like.

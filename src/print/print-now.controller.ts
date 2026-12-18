@@ -27,6 +27,7 @@ import { PrintServiceFactory } from '../whatever/print.service.factory';
 import { assertOfflineInput } from './assert-offline-input';
 import { CollectService } from './collect.service';
 import { PrintDto } from './dto/print.dto';
+import { scopeCookies } from './scope-cookies';
 
 const PRIORITY = 2;
 
@@ -81,6 +82,8 @@ export class PrintNowController {
         html = undefined;
       }
     }
+
+    cookies = scopeCookies(cookies, url);
 
     if (get('REDIS_URL').asUrlObject() !== undefined) {
       const job = await this.printerQueueService.addPrintJob(

@@ -82,6 +82,7 @@ describe('Printing', () => {
       new Worker(URL.createObjectURL(new Blob(['postMessage(1)'])));
     </script>`),
     '/paged.js': pagedJsSource,
+    '/invoices/1': createHtml('<script src="/data.js"></script>'),
     '/configured.js': `document.documentElement.dataset.configured = 'yes'`,
   });
   const elliot = new Elliot(3198);
@@ -250,6 +251,49 @@ describe('Printing', () => {
       expect(html).not.toContain('window.dropped');
       expect(html).not.toContain('PagedPolyfill');
       expect(html).not.toContain('cdnjs');
+    });
+  });
+
+  describe('cookies', () => {
+    const print = (cookie: string, html?: string) =>
+      elliot.print(
+        {
+          outputType: 'pdf',
+          cookie,
+          ...(!html && { url: `${server.browserUrl}/invoices/1` }),
+        },
+        html,
+      );
+
+    it.each([
+      ['without a domain', ''],
+      ['with a domain', '; Domain=host'],
+    ])('%s are sent to the page', async (_, attribute) => {
+      const value = `abc${attribute.length}`;
+      const host = new URL(server.browserUrl).hostname;
+
+      await expectInvoicePdf(
+        await print(
+          `session=${value}; Path=/${attribute.replace('=host', `=${host}`)}`,
+        ),
+      );
+
+      for (const path of ['/invoices/1', '/data.js']) {
+        expect(
+          server
+            .requestsTo(path)
+            .some(({ request }) =>
+              request.headers.cookie?.includes(`session=${value}`),
+            ),
+        ).toBe(true);
+      }
+    });
+
+    it('need a domain for html', async () => {
+      const response = await print('session=abc', createHtml());
+
+      expect(response.status).toBe(400);
+      expect((await response.json()).message).toContain('"session"');
     });
   });
 

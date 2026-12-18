@@ -45,6 +45,7 @@ import { assertOfflineInput } from './assert-offline-input';
 import { CollectService } from './collect.service';
 import { PrintUrlCallbackOptionalDto } from './dto/print-url-callback-optional.dto';
 import { CollectDto } from './dto/print-url-optional.dto';
+import { scopeCookies } from './scope-cookies';
 
 const PRIORITY = 1;
 
@@ -102,6 +103,8 @@ export class PrintSoonController {
         html = undefined;
       }
     }
+
+    cookies = scopeCookies(cookies, url);
 
     const job = await this.printerQueueService.addPrintJob(
       {

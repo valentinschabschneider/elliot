@@ -16,6 +16,7 @@ function toPuppeteerCookie(cookieObj: any): Record<string, any> {
     value: cookieObj.value,
   };
 
+  if (cookieObj.url) cookie.url = cookieObj.url;
   if (cookieObj.domain) cookie.domain = cookieObj.domain;
   if (cookieObj.path) cookie.path = cookieObj.path;
   if (cookieObj.secure !== undefined) cookie.secure = cookieObj.secure;
@@ -23,7 +24,8 @@ function toPuppeteerCookie(cookieObj: any): Record<string, any> {
   if (cookieObj.sameSite) cookie.sameSite = cookieObj.sameSite;
   if (cookieObj.expires instanceof Date)
     cookie.expires = Math.floor(cookieObj.expires.getTime() / 1000);
-  else if (typeof cookieObj.expires === 'number') cookie.expires = this.expires;
+  else if (typeof cookieObj.expires === 'number')
+    cookie.expires = cookieObj.expires;
 
   return cookie;
 }
