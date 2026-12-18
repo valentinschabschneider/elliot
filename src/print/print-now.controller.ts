@@ -24,6 +24,7 @@ import { get } from 'env-var';
 import { ApiKeyAuthGuard } from '../auth/api-key-auth.guard';
 import { PrinterQueueService } from '../queue/printer-queue.service';
 import { PrintServiceFactory } from '../whatever/print.service.factory';
+import { assertOfflineInput } from './assert-offline-input';
 import { CollectService } from './collect.service';
 import { PrintDto } from './dto/print.dto';
 
@@ -61,9 +62,12 @@ export class PrintNowController {
       httpHeaders,
       cookies,
       compressionLevel,
+      offline,
     }: PrintDto,
     @Body() html: string,
   ): Promise<StreamableFile | string> {
+    assertOfflineInput({ offline, url, additionalScripts });
+
     if (url === undefined && (typeof html !== 'string' || html === '')) {
       throw new BadRequestException(
         'You have to set either url or html parameter.',
@@ -89,6 +93,7 @@ export class PrintNowController {
           httpHeaders,
           cookies,
           compressionLevel,
+          offline,
         },
         PRIORITY,
       );
@@ -127,6 +132,7 @@ export class PrintNowController {
         cookies,
         async (_) => null,
         compressionLevel,
+        offline,
       );
 
       return this.collectService.buildCollectResponse(

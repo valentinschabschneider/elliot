@@ -154,6 +154,14 @@ export class PrintDto {
     default: true,
   })
   injectPolyfill: boolean = true;
+  @Transform(({ value }) => value === 'true')
+  @IsOptional()
+  @ApiPropertyOptional({
+    description:
+      'Print without network access. Only works with HTML that contains everything it needs.',
+    default: false,
+  })
+  offline: boolean = false;
   @IsObject()
   @Transform(({ value }) => {
     const headers: string[] = Array.isArray(value)

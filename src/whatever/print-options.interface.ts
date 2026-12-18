@@ -12,4 +12,5 @@ export interface PrintOptions {
   cookies: CookieDto[];
   callbackUrl?: string | undefined;
   compressionLevel: number;
+  offline: boolean;
 }

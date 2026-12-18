@@ -16,7 +16,10 @@ export class PreviewService {
   public getStyles(): FrameAddStyleTagOptions[] {
     return [
       {
-        url: 'https://cdnjs.cloudflare.com/ajax/libs/toastify-js/1.5.0/toastify.min.css',
+        content: readFileSync(
+          require.resolve('toastify-js/src/toastify.css'),
+          'utf8',
+        ),
       },
     ];
   }
@@ -24,7 +27,7 @@ export class PreviewService {
   public getScripts(): FrameAddScriptTagOptions[] {
     return [
       {
-        url: 'https://cdnjs.cloudflare.com/ajax/libs/toastify-js/1.5.0/toastify.min.js',
+        content: readFileSync(require.resolve('toastify-js'), 'utf8'),
       },
       {
         content: readFileSync(join(__dirname, 'browser-warning.js'), 'utf8'),

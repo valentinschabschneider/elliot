@@ -27,6 +27,7 @@ export class PrintHtmlService implements IPrintService {
     cookies: CookieDto[],
     currentStepCallback: (step: PrintStep) => void,
     compressionLevel: number,
+    offline: boolean,
   ): Promise<string> {
     const preview = true;
 
@@ -50,6 +51,7 @@ export class PrintHtmlService implements IPrintService {
           disableScriptInjection: !injectPolyfill,
           extraHTTPHeaders: httpHeaders,
           extraCookies: cookies,
+          offline,
         },
         currentStepCallback,
       ),

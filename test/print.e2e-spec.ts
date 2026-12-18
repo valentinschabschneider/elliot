@@ -1,0 +1,299 @@
+import { execFileSync } from 'child_process';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+import { Elliot, PageServer } from './elliot';
+
+const pagedJsSource = readFileSync(
+  join(__dirname, '../node_modules/pagedjs-cli/dist/browser.js'),
+  'utf8',
+);
+const pagedJs = `<script>${pagedJsSource.replace(
+  /<\/script/gi,
+  '<\\/script',
+)}</script>`;
+
+// The way apps load their scripts, after the load event of the page
+const latePagedJs = `<script>
+  addEventListener('load', () => setTimeout(() => {
+    document.head.append(
+      Object.assign(document.createElement('script'), { src: '/paged.js' }),
+    );
+  }, 500));
+</script>`;
+
+// Counts how often the hooks run and if `after` runs before the pagination
+const hooks = `<script>
+  const data = document.documentElement.dataset;
+  const count = (name) => (data[name] = Number(data[name] ?? 0) + 1);
+  window.PagedConfig = {
+    before: async () => count('before'),
+    after: () => {
+      count('after');
+      if (!document.querySelector('.pagedjs_page')) count('early');
+    },
+  };
+</script>`;
+
+const createHtml = (head = '', end = '') => `<!doctype html>
+<html lang="en">
+  <head>
+    <title>Invoice</title>
+    <style>.break { break-after: page }</style>
+    ${head}
+  </head>
+  <body>
+    <h1>First page</h1><p class="break">Text</p>
+    <h1>Second page</h1><p class="break">Text</p>
+    <h1>Third page</h1>
+    ${end}
+  </body>
+</html>`;
+
+async function expectInvoicePdf(response: Response): Promise<void> {
+  const body = Buffer.from(await response.arrayBuffer());
+
+  if (response.status !== 201) throw new Error(body.toString());
+
+  const pages = JSON.parse(
+    execFileSync(process.execPath, [join(__dirname, 'read-pdf.mjs')], {
+      input: body,
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'ignore'],
+    }),
+  );
+
+  expect(pages).toEqual(['First pageText', 'Second pageText', 'Third page']);
+}
+
+describe('Printing', () => {
+  const server = new PageServer({
+    '/page': createHtml(),
+    '/page-with-pagedjs': createHtml(hooks + pagedJs),
+    '/page-with-late-pagedjs': createHtml(latePagedJs),
+    '/paged.js': pagedJsSource,
+    '/configured.js': `document.documentElement.dataset.configured = 'yes'`,
+  });
+  const elliot = new Elliot(3198);
+  let elliotWithScript: Elliot;
+
+  beforeAll(async () => {
+    await server.start();
+    elliotWithScript = new Elliot(3199, {
+      ADDITIONAL_SCRIPTS: JSON.stringify([`${server.localUrl}/configured.js`]),
+      // Another database, both would work on the same queue otherwise
+      REDIS_URL: new URL('/1', process.env.REDIS_URL).href,
+    });
+    await Promise.all([elliot.start(), elliotWithScript.start()]);
+  });
+
+  afterAll(() => {
+    elliot.stop();
+    elliotWithScript?.stop();
+    server.stop();
+  });
+
+  describe('PDF', () => {
+    it('prints a url', async () => {
+      await expectInvoicePdf(
+        await elliot.print({
+          outputType: 'pdf',
+          url: `${server.browserUrl}/page`,
+        }),
+      );
+    });
+
+    it('prints html', async () => {
+      await expectInvoicePdf(
+        await elliot.print({ outputType: 'pdf' }, createHtml()),
+      );
+    });
+
+    it('prints html with its own Paged.js', async () => {
+      await expectInvoicePdf(
+        await elliot.print(
+          { outputType: 'pdf', injectPolyfill: 'false' },
+          createHtml(pagedJs),
+        ),
+      );
+    });
+
+    it('waits for a page that loads Paged.js late', async () => {
+      await expectInvoicePdf(
+        await elliot.print({
+          outputType: 'pdf',
+          injectPolyfill: 'false',
+          url: `${server.browserUrl}/page-with-late-pagedjs`,
+        }),
+      );
+    });
+
+    it('says when Paged.js is missing', async () => {
+      const response = await elliot.print(
+        { outputType: 'pdf', injectPolyfill: 'false', timeout: '2000' },
+        createHtml(),
+      );
+
+      expect(await response.text()).toContain('did not load Paged.js');
+    });
+
+    it('prints 2 MB of html and refuses more than the limit', async () => {
+      const comment = (size: number) => `<!--${'x'.repeat(size)}-->`;
+
+      await expectInvoicePdf(
+        await elliot.print({ outputType: 'pdf' }, createHtml(comment(2e6))),
+      );
+
+      const response = await elliot.print(
+        { outputType: 'pdf' },
+        createHtml(comment(11e6)),
+      );
+
+      expect(response.status).toBe(413);
+    });
+  });
+
+  describe('hooks', () => {
+    it.each([
+      ['html', 'injected', { injectPolyfill: 'true' }, hooks],
+      ['html', 'own', { injectPolyfill: 'false' }, hooks + pagedJs],
+      ['url', 'own', { injectPolyfill: 'false' }, undefined],
+    ])('run once for %s with %s Paged.js', async (_, __, query, head) => {
+      const response = await elliot.print(
+        {
+          outputType: 'html',
+          ...query,
+          ...(!head && { url: `${server.browserUrl}/page-with-pagedjs` }),
+        },
+        head && createHtml(head),
+      );
+      const html = await response.text();
+
+      expect(html).toContain('data-before="1"');
+      expect(html).toContain('data-after="1"');
+      expect(html).not.toContain('data-early');
+    });
+
+    it('can not exceed the timeout', async () => {
+      const response = await elliot.print(
+        { outputType: 'pdf', timeout: '1500' },
+        createHtml(
+          '<script>PagedConfig = { before: () => new Promise(() => {}) }</script>',
+        ),
+      );
+
+      expect(response.status).toBe(500);
+      expect(await response.text()).toContain('longer than 1500 ms');
+    });
+  });
+
+  describe('HTML output', () => {
+    it('only keeps marked scripts', async () => {
+      const response = await elliot.print(
+        { outputType: 'html', injectPolyfill: 'false' },
+        createHtml(
+          '<script keep>window.kept = 1</script>',
+          `${pagedJs}<script>window.dropped = 1</script>`,
+        ),
+      );
+      // Paged.js keeps the original content in a template, which is never run
+      const html = (await response.text()).replace(
+        /<template[^]*?<\/template>/g,
+        '',
+      );
+
+      expect(html).toContain('window.kept');
+      expect(html).not.toContain('window.dropped');
+      expect(html).not.toContain('PagedPolyfill');
+      expect(html).not.toContain('cdnjs');
+    });
+  });
+
+  describe('offline', () => {
+    const loading = (path: string) =>
+      createHtml('', `<img src="${server.browserUrl}${path}">`);
+
+    it('loads nothing from the network', async () => {
+      await elliot.print({ outputType: 'pdf' }, loading('/online.png'));
+      expect(server.requestsTo('/online.png')).not.toHaveLength(0);
+
+      await expectInvoicePdf(
+        await elliot.print(
+          { outputType: 'pdf', offline: 'true' },
+          loading('/offline.png'),
+        ),
+      );
+      expect(server.requestsTo('/offline.png')).toHaveLength(0);
+    });
+
+    it('still includes configured scripts and the html preview', async () => {
+      const response = await elliotWithScript.print(
+        { outputType: 'html', offline: 'true' },
+        createHtml(),
+      );
+      const html = await response.text();
+
+      expect(html).toContain('data-configured="yes"');
+      expect(html).toContain('Toastify');
+    });
+
+    it.each([
+      ['a url', { url: 'http://example.com' }, undefined],
+      [
+        'additional scripts',
+        { additionalScript: 'http://example.com/a.js' },
+        createHtml(),
+      ],
+    ])('refuses %s', async (_, query, html) => {
+      const response = await elliot.print(
+        { outputType: 'pdf', offline: 'true', ...query } as any,
+        html,
+      );
+
+      expect(response.status).toBe(400);
+    });
+  });
+
+  it('keeps header values out of logs and callbacks', async () => {
+    const { id } = await (
+      await elliot.request('POST', '/print/soon', {
+        outputType: 'pdf',
+        url: `${server.browserUrl}/page`,
+        httpHeader: 'x-session: top-secret',
+        callbackUrl: `${server.localUrl}/callback`,
+      })
+    ).json();
+    const path = `/print/soon/jobs/${id}`;
+
+    expect(
+      (await elliot.request('GET', `${path}/listen`, {}, undefined, {})).status,
+    ).toBe(401);
+
+    const events = await (await elliot.request('GET', `${path}/listen`)).text();
+    expect(events).toContain('"state":"completed"');
+
+    for (let i = 0; i < 50 && !server.requestsTo('/callback').length; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    const [callback] = server.requestsTo('/callback');
+    expect(JSON.parse(callback.body)).toMatchObject({ jobId: id });
+    expect(callback.request.headers).not.toHaveProperty('x-session');
+    expect(
+      server
+        .requestsTo('/page')
+        .some(({ request }) => request.headers['x-session'] === 'top-secret'),
+    ).toBe(true);
+    expect(elliot.logs).toContain('x-session');
+    expect(elliot.logs).not.toContain('top-secret');
+
+    await expectInvoicePdf(
+      await elliot.request('GET', `${path}/collect`).then(
+        async (response) =>
+          new Response(await response.arrayBuffer(), {
+            status: response.status === 200 ? 201 : response.status,
+          }),
+      ),
+    );
+  });
+});

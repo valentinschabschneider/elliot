@@ -49,13 +49,8 @@ export class PrinterQueueService {
       ...job.data,
       input: { url },
       cookies: [],
-      // The callback is sent with the same headers
-      httpHeaders: job.data.callbackUrl ? job.data.httpHeaders : {},
+      httpHeaders: {},
     });
-  }
-
-  public async removeHttpHeaders(job: Job<PrintOptions>): Promise<void> {
-    await job.update({ ...job.data, httpHeaders: {} });
   }
 
   public async getPrintJobStatus(job: Job): Promise<PrintStatus> {

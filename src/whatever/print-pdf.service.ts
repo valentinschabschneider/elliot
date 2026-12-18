@@ -27,6 +27,7 @@ export class PrintPdfService implements IPrintService {
     cookies: CookieDto[],
     currentStepCallback: (step: PrintStep) => void,
     compressionLevel: number,
+    offline: boolean,
   ): Promise<string> {
     let file = await this.pagedjsService.printPdf(
       input,
@@ -38,6 +39,7 @@ export class PrintPdfService implements IPrintService {
           disableScriptInjection: !injectPolyfill,
           extraHTTPHeaders: httpHeaders,
           extraCookies: cookies,
+          offline,
         },
         currentStepCallback,
       ),

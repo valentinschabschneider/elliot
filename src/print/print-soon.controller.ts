@@ -41,6 +41,7 @@ import { PrintSoonCreateDto } from '../queue/print-soon-create.dto';
 import { PrintSoonStatusDto } from '../queue/print-soon-status.dto';
 import { PrinterQueueService } from '../queue/printer-queue.service';
 import { RedisNotConfiguredException } from '../queue/redis.exception';
+import { assertOfflineInput } from './assert-offline-input';
 import { CollectService } from './collect.service';
 import { PrintUrlCallbackOptionalDto } from './dto/print-url-callback-optional.dto';
 import { CollectDto } from './dto/print-url-optional.dto';
@@ -79,11 +80,14 @@ export class PrintSoonController {
       cookies,
       callbackUrl,
       compressionLevel,
+      offline,
     }: PrintUrlCallbackOptionalDto,
     @Body() html?: string,
   ): Promise<PrintSoonCreateDto> {
     if (get('REDIS_URL').asUrlObject() === undefined)
       throw new RedisNotConfiguredException();
+
+    assertOfflineInput({ offline, url, additionalScripts });
 
     if (url === undefined && (typeof html !== 'string' || html === '')) {
       throw new BadRequestException(
@@ -110,6 +114,7 @@ export class PrintSoonController {
         cookies,
         callbackUrl,
         compressionLevel,
+        offline,
       },
       PRIORITY,
     );

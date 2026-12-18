@@ -1,0 +1,43 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - 'main'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+      browserless:
+        image: ghcr.io/browserless/chromium:v2.31.0
+        env:
+          TOKEN: test
+          MAX_CONCURRENT_SESSIONS: 10
+        ports:
+          - 4000:3000
+        options: --add-host=host.docker.internal:host-gateway
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: true
+      REDIS_URL: redis://127.0.0.1:6379
+      BROWSERLESS_ENDPOINT: ws://127.0.0.1:4000/chromium?token=test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm test
+      - run: pnpm run test:e2e
