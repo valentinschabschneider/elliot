@@ -12,6 +12,7 @@ export interface IPrintService {
     cookies: CookieDto[],
     currentStepCallback: (step: PrintStep) => void,
     compressionLevel: number,
+    offline: boolean,
   ): Promise<any>;
   createResponse(data: any, response: Response): any;
 }

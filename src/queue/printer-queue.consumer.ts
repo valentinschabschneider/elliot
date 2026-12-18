@@ -44,6 +44,7 @@ export class PrinterQueueConsumer {
         job.data.cookies,
         async (step: PrintStep) => await job.progress(step.toString()),
         job.data.compressionLevel,
+        job.data.offline,
       );
 
       return { data, outputType: job.data.outputType };

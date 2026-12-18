@@ -33,19 +33,12 @@ export class CallbackQueueConsumer {
     const printJobStatus =
       await this.printerQueueService.getPrintJobStatus(printJob);
 
-    try {
-      await lastValueFrom(
-        this.httpService.post(
-          printJob.data.callbackUrl,
-          { jobId: printJob.id, ...printJobStatus },
-          {
-            headers: printJob.data.httpHeaders,
-          },
-        ),
-      );
-    } finally {
-      await this.printerQueueService.removeHttpHeaders(printJob);
-    }
+    await lastValueFrom(
+      this.httpService.post(printJob.data.callbackUrl, {
+        jobId: printJob.id,
+        ...printJobStatus,
+      }),
+    );
   }
 
   @OnQueueCompleted({ name: 'callback' })

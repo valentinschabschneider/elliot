@@ -1,6 +1,6 @@
 # Printing finished HTML from SvelteKit
 
-Status: stage 1 is implemented, the rest is a proposal. Written 2026-12-18 and revised
+Status: stages 1 and 2 are implemented, the rest is a proposal. Written 2026-12-18 and revised
 after an independent review the same day. The findings describe Elliot 0.6.1, before
 stage 1.
 

@@ -107,7 +107,7 @@ export class PagedJsService {
     if (Object.keys(printerOptions.extraHTTPHeaders).length > 0) {
       this.logger.log(
         'Will add http headers: ' +
-          JSON.stringify(printerOptions.extraHTTPHeaders),
+          Object.keys(printerOptions.extraHTTPHeaders).join(', '),
       );
     }
 
@@ -193,11 +193,9 @@ export class PagedJsService {
 
         // remove the scripts so that it doesn't get executed again on the client
         await page.evaluate(() => {
-          const scripts = Array.from(
-            document.head.querySelectorAll('script'),
-          ).filter((script) => !script.hasAttribute('keep'));
-
-          scripts.forEach((script) => script.parentNode.removeChild(script));
+          document
+            .querySelectorAll('script:not([keep])')
+            .forEach((script) => script.remove());
         });
 
         for (const style of additionalStylesAfter) {

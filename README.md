@@ -40,6 +40,10 @@ You can delay the printing or run something after the pagination with `before` a
 
 If your HTML already contains Paged.js, set `injectPolyfill=false`. `PagedConfig.auto` is ignored, Elliot always starts the pagination itself.
 
+### Offline printing
+
+With `offline=true` nothing is loaded from the network during the print. This only works with raw HTML that contains all of its styles, images, fonts and scripts. It can't be combined with `url` or `additionalScript`. Scripts from `ADDITIONAL_SCRIPTS` are loaded by Elliot beforehand and still work.
+
 ### Additional scripts
 
 `additionalScript` only accepts `http` and `https` URL's. File paths can only be used in the `ADDITIONAL_SCRIPTS` environment variable.
@@ -47,6 +51,10 @@ If your HTML already contains Paged.js, set `injectPolyfill=false`. `PagedConfig
 ### Listening to a job
 
 `/print/soon/jobs/:jobId/listen` sends the job status as server-sent events and needs the `X-API-KEY` header like all other endpoints. The `EventSource` of the browser can't send headers, so listen from your server or use a client that is based on `fetch`. The stream ends when the job is completed, failed or removed.
+
+### Callbacks
+
+`callbackUrl` is called with the job id and status when a job is done. The `httpHeader` values are only used to load the page and are not sent to the callback.
 
 ### Output types
 
@@ -84,3 +92,5 @@ For your convenience Elliot exposes a view static files that can come in handy (
 ## Contribute
 
 Use the included `.devcontainer` as your dev environment.
+
+`pnpm test` runs the unit tests. The print tests (`pnpm run build && pnpm run test:e2e`) need Redis and Browserless, set `REDIS_URL` and `BROWSERLESS_ENDPOINT` for them. Pages are served from your machine. If the browser can't reach it as `host.docker.internal`, set `TEST_HOST`.
