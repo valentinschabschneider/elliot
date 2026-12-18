@@ -9,6 +9,8 @@ services:
       API_KEY: ${API_KEY}
       REDIS_URL: redis://redis:6379
       BROWSERLESS_ENDPOINT: ws://browserless:3000/chromium?token=${BROWSERLESS_TOKEN}
+      MAX_HTML_SIZE: ${MAX_HTML_SIZE:-10mb}
+      ENABLE_DASHBOARDS: ${ENABLE_DASHBOARDS:-false}
       BULL_BOARD_PASSWORD: ${BULL_BOARD_PASSWORD}
     ports:
       - 3000:3000

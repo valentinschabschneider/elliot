@@ -15,6 +15,7 @@ export class PrinterQueueService {
 
   constructor(
     @InjectQueue('printer') private printerQueue: Queue,
+    @InjectQueue('callbacker') private callbackerQueue: Queue,
     private readonly configService: ConfigService,
   ) {}
 
@@ -37,6 +38,26 @@ export class PrinterQueueService {
     return job;
   }
 
+  /**
+   * Drops the document and everything that gives access to it from a job that
+   * doesn't need them anymore.
+   */
+  public async removeInput(job: Job<PrintOptions>): Promise<void> {
+    const { url } = job.data.input ?? {};
+
+    await job.update({
+      ...job.data,
+      input: { url },
+      cookies: [],
+      // The callback is sent with the same headers
+      httpHeaders: job.data.callbackUrl ? job.data.httpHeaders : {},
+    });
+  }
+
+  public async removeHttpHeaders(job: Job<PrintOptions>): Promise<void> {
+    await job.update({ ...job.data, httpHeaders: {} });
+  }
+
   public async getPrintJobStatus(job: Job): Promise<PrintStatus> {
     return {
       state: (await job.isActive())
@@ -55,14 +76,18 @@ export class PrinterQueueService {
   }
 
   @Cron('0 * * * * *')
-  handleCron() {
+  async handleCron() {
     if (get('REDIS_URL').asUrlObject() !== undefined) {
       this.logger.log('Clean printer queue');
 
-      this.printerQueue.clean(
-        this.configService.get<number>('persistPeriod'),
-        'completed',
-      );
+      const persistPeriod = this.configService.get<number>('persistPeriod');
+
+      await Promise.all([
+        this.printerQueue.clean(persistPeriod, 'completed'),
+        this.printerQueue.clean(persistPeriod, 'failed'),
+        this.callbackerQueue.clean(persistPeriod, 'completed'),
+        this.callbackerQueue.clean(persistPeriod, 'failed'),
+      ]);
     }
   }
 }

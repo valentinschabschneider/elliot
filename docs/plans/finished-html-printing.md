@@ -1,7 +1,8 @@
 # Printing finished HTML from SvelteKit
 
-Status: proposal, nothing implemented yet. Written 2026-12-18 and revised after an
-independent review the same day.
+Status: stage 1 is implemented, the rest is a proposal. Written 2026-12-18 and revised
+after an independent review the same day. The findings describe Elliot 0.6.1, before
+stage 1.
 
 ## Goal
 
@@ -103,6 +104,9 @@ Each stage is its own branch and pull request.
   it and its callback are finished.
 - Store PDFs as base64 instead of number arrays.
 - End the status stream when a job fails or disappears.
+- Moved here from stage 2: raw HTML with its own Paged.js works without setting
+  `PagedConfig` (E2), hooks run exactly once (E8), and one time limit covers the whole
+  print and always closes the browser session (E9, part of E11).
 
 Done when a 2 MB document prints through `print/now`, one over the limit gets a
 clear 413, and a failed job leaves no document content in Redis.
@@ -111,11 +115,6 @@ clear 413, and a failed job leaves no document content in Redis.
 
 - First add a baseline test that prints a page by URL and checks page count and
   text, and run it in CI with a browser.
-- Set `PagedConfig.auto` to false before any script in raw HTML runs, keeping the
-  settings and hooks the document defines.
-- Run `before` and `after` exactly once each, `after` only after pagination.
-- Put one overall time limit around the whole print, and always close the browser
-  session afterwards, for HTML output too.
 - Add an option to print offline. Bundle Toastify, and load configured scripts by
   content so both still work offline.
 - Remove body scripts from HTML output as well, so it is not paginated again.
@@ -176,8 +175,6 @@ preview and for running headers built from elements.
 - Content created only in the browser, such as charts drawn in `onMount`, is
   missing unless it is rendered on the server or its script is included on purpose.
 - Data must be ready in `load`. Streamed promises need client-side JavaScript.
-- Delay hooks through `PagedConfig.before` run twice today (E8). After stage 2 they
-  run once.
 - `renderPrintable` needs a logged-in request, so it does not cover background jobs
   without one.
 - Page breaks only match between preview and PDF in Chromium with the same fonts.

@@ -25,6 +25,29 @@ The print `soon` endpoint returns a job id with whicht you can check the job sta
 
 URL's (file paths with the `file://` protocol as well) and raw HTML are supported.
 
+### Hooks
+
+You can delay the printing or run something after the pagination with `before` and `after`. Both run exactly once and count towards the timeout.
+
+```html
+<script>
+  window.PagedConfig = {
+    before: () => fetchEverythingThatIsNeeded(),
+    after: (flow) => console.log(flow.total),
+  };
+</script>
+```
+
+If your HTML already contains Paged.js, set `injectPolyfill=false`. `PagedConfig.auto` is ignored, Elliot always starts the pagination itself.
+
+### Additional scripts
+
+`additionalScript` only accepts `http` and `https` URL's. File paths can only be used in the `ADDITIONAL_SCRIPTS` environment variable.
+
+### Listening to a job
+
+`/print/soon/jobs/:jobId/listen` sends the job status as server-sent events and needs the `X-API-KEY` header like all other endpoints. The `EventSource` of the browser can't send headers, so listen from your server or use a client that is based on `fetch`. The stream ends when the job is completed, failed or removed.
+
 ### Output types
 
 Elliot is able to output PDF's and HTML. The HTML output is a kind of preview of what the generated PDF would look like.
@@ -38,14 +61,15 @@ Elliot is able to output PDF's and HTML. The HTML output is a kind of preview of
 | REDIS_URL                   | Used for queue management. If not set, print soon feature is unavailable.                                            |         |
 | API_KEY                     | Highly recomended if not run in a private network.                                                                   |         |
 | BROWSERLESS_ENDPOINT        | Not strictly required but it will not work without it with the docker image.                                         |         |
-| MAX_TIMEOUT                 | Maximum amount of miliseconds that the generation should last. Will cancel the request when reached.                 | 10000   |
-| PERSIST_PERIOD              | How long the job result should be persisted in miliseconds if not cleaned up on collect.                             | 3600000 |
+| MAX_TIMEOUT                 | Maximum amount of miliseconds that the generation should last, hooks included. Will cancel the request when reached. | 10000   |
+| PERSIST_PERIOD              | How long finished and failed jobs should be persisted in miliseconds if not cleaned up on collect.                   | 3600000 |
 | ADDITIONAL_SCRIPTS          | Additional js code that will be run in every print. Very useful for handlers.                                        | []      |
 | HTTP_HEADERS                | HTTP headers that will be set on the get request for the page to be printed. Example: {"test":"true", "test2":"0.5"} | {}      |
 | CLEANUP_JOB_AFTER_COLLECTED | Clean up the job data after the result has been collected.                                                           | false   |
-| ENABLE_DASHBOARDS           | Enable the `/api` and `/bull-board` routes.                                                                          | false   |
+| ENABLE_DASHBOARDS           | Enable the `/api` and `/bull-board` routes. `/bull-board` also needs `BULL_BOARD_PASSWORD`.                          | false   |
 | DEBUG                       | This is passed to pagedjs-cli.                                                                                       | false   |
 | BULL_BOARD_PASSWORD         | Basic-Auth password for the queues dashboard                                                                         |         |
+| MAX_HTML_SIZE               | Largest raw HTML document that is accepted, for example `500kb` or `10mb`. Larger ones are answered with a 413.       | 10mb    |
 | COMPRESSION_LEVEL           | Compression level for the generated PDF file. Between 0 (no compression) and 5 (maximum compression)                 | 0       |
 
 ## General info

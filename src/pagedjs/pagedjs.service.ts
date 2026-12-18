@@ -27,6 +27,36 @@ function toPuppeteerCookie(cookieObj: any): Record<string, any> {
   return cookie;
 }
 
+/**
+ * Runs the whole print under one time limit. The timeout of the printer only
+ * applies to single browser operations, not to scripts inside of the document.
+ * The browser is always closed afterwards, which also stops a hanging document.
+ */
+async function runPrint<T>(
+  printer: Printer,
+  print: () => Promise<T>,
+): Promise<T> {
+  let timer: NodeJS.Timeout;
+
+  const limit = new Promise<never>((_, reject) => {
+    if (printer.timeout > 0) {
+      timer = setTimeout(
+        () =>
+          reject(new Error(`Printing took longer than ${printer.timeout} ms`)),
+        printer.timeout,
+      );
+    }
+  });
+
+  try {
+    return await Promise.race([print(), limit]);
+  } finally {
+    clearTimeout(timer);
+
+    if (!printer.debug) void printer.close();
+  }
+}
+
 @Injectable()
 export class PagedJsService {
   private readonly logger = new Logger(PagedJsService.name);
@@ -123,19 +153,21 @@ export class PagedJsService {
     currentStepCallback(PrintStep.LOADING);
 
     try {
-      const file = await printer.pdf(input, {
-        outlineTags: ['h1', 'h2', 'h3'], // TODO: research meaning and make configurable
-        width: undefined,
-        height: undefined,
-        orientation: undefined,
-      });
+      const file = await runPrint<Uint8Array>(printer, () =>
+        printer.pdf(input, {
+          outlineTags: ['h1', 'h2', 'h3'], // TODO: research meaning and make configurable
+          width: undefined,
+          height: undefined,
+          orientation: undefined,
+        }),
+      );
 
       this.logger.log('Processed');
 
       return file;
     } catch (error) {
       console.error(error);
-      throw new PagedJsException(error);
+      throw new PagedJsException(error.message);
     }
   }
 
@@ -151,41 +183,40 @@ export class PagedJsService {
     currentStepCallback(PrintStep.LOADING);
 
     try {
-      const page = await printer.preview(input);
+      const html = await runPrint(printer, async () => {
+        const page = await printer.preview(input);
 
-      this.logger.log('Generated');
-      this.logger.log('Processing');
+        this.logger.log('Generated');
+        this.logger.log('Processing');
 
-      currentStepCallback(PrintStep.POST_PROCESSING);
+        currentStepCallback(PrintStep.POST_PROCESSING);
 
-      // remove the scripts so that it doesn't get executed again on the client
-      await page.evaluate(() => {
-        const scripts = Array.from(
-          document.head.querySelectorAll('script'),
-        ).filter((script) => !script.hasAttribute('keep'));
+        // remove the scripts so that it doesn't get executed again on the client
+        await page.evaluate(() => {
+          const scripts = Array.from(
+            document.head.querySelectorAll('script'),
+          ).filter((script) => !script.hasAttribute('keep'));
 
-        scripts.forEach((script) => script.parentNode.removeChild(script));
+          scripts.forEach((script) => script.parentNode.removeChild(script));
+        });
+
+        for (const style of additionalStylesAfter) {
+          await page.addStyleTag(style);
+        }
+
+        for (const script of additionalScriptsAfter) {
+          await page.addScriptTag(script);
+        }
+
+        return page.content();
       });
-
-      for await (const style of additionalStylesAfter) {
-        await page.addStyleTag(style);
-      }
-
-      for await (const script of additionalScriptsAfter) {
-        await page.addScriptTag(script);
-      }
-
-      const html = await page.content();
-
-      await page.close();
-      await printer.close();
 
       this.logger.log('Processed');
 
       return html;
     } catch (error) {
       console.error(error.message);
-      throw new PagedJsException(error);
+      throw new PagedJsException(error.message);
     }
   }
 }

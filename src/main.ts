@@ -5,6 +5,7 @@ import * as bodyParser from 'body-parser';
 
 import { Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { getMaxHtmlSize } from './common/html-size';
 
 const logger = new Logger('AuthConfiguration');
 
@@ -33,7 +34,7 @@ async function bootstrap() {
     SwaggerModule.setup('api', app, document);
   }
 
-  app.use(bodyParser.text({ type: 'text/html' }));
+  app.use(bodyParser.text({ type: 'text/html', limit: getMaxHtmlSize() }));
 
   if (process.env.REDIS_URL === undefined)
     logger.warn('No redis configured! Print soon feature unavailable.');
