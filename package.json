@@ -5,6 +5,7 @@
   "author": "Valentin Schabschneider",
   "private": false,
   "license": "MIT",
+  "packageManager": "pnpm@10.20.0",
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
