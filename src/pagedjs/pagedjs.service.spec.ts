@@ -5,7 +5,13 @@ import { PagedJsService } from './pagedjs.service';
 const input = { html: '<p>Hi</p>' };
 
 function createPrinter(pdf: () => Promise<Uint8Array>, timeout = 50): any {
-  return { timeout, debug: false, pdf, close: jest.fn(async () => undefined) };
+  return {
+    timeout,
+    debug: false,
+    pdf,
+    setup: jest.fn(async () => undefined),
+    close: jest.fn(async () => undefined),
+  };
 }
 
 describe('PagedJsService', () => {

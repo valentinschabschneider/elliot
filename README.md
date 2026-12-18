@@ -60,6 +60,10 @@ With `offline=true` nothing is loaded from the network during the print. This on
 
 Elliot is able to output PDF's and HTML. The HTML output is a kind of preview of what the generated PDF would look like.
 
+### Health check
+
+`GET /health` checks if Browserless and Redis can be reached and needs no API key. It answers with the status 200 and `{ "status": "ok", "browser": "up", "redis": "up" }`, or with 503 if one of them is down. What is not configured is left out. The reason is in the log. Elliot itself works if there is any answer, so don't restart it because of a 503.
+
 ## Configuration
 
 ### Environment variables

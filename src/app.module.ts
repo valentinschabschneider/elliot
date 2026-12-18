@@ -6,6 +6,7 @@ import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 import { get } from 'env-var';
 import { AuthModule } from './auth/auth.module';
+import { HealthModule } from './health/health.module';
 import { PagedjsModule } from './pagedjs/pagedjs.module';
 import { PreviewModule } from './preview/preview.module';
 import { PrintModule } from './print/print.module';
@@ -32,6 +33,7 @@ import { WhateverModule } from './whatever/whatever.module';
     }),
     ...queueDashboardImports(),
     QueueModule,
+    HealthModule,
     WhateverModule,
     ScheduleModule.forRoot(),
   ],
