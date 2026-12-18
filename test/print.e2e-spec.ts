@@ -51,6 +51,12 @@ const createHtml = (head = '', end = '') => `<!doctype html>
 </html>`;
 
 async function readPdf(response: Response): Promise<string[]> {
+  return (await inspectPdf(response)).pages;
+}
+
+async function inspectPdf(
+  response: Response,
+): Promise<{ pages: string[]; tags: string[] }> {
   const body = Buffer.from(await response.arrayBuffer());
 
   if (response.status !== 201) throw new Error(body.toString());
@@ -212,6 +218,51 @@ describe('Printing', () => {
       );
 
       expect(response.status).toBe(413);
+    });
+  });
+
+  describe('tags', () => {
+    const html = `<!doctype html>
+      <html lang="en">
+        <style>
+          @page { size: A5; margin: 20mm; @top-center { content: 'Header' } }
+          tr { height: 40px }
+        </style>
+        <h1>Title</h1>
+        <img alt="Logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=">
+        <table>
+          <thead><tr><th>Name</th></tr></thead>
+          <tbody>${'<tr><td>Row</td></tr>'.repeat(20)}</tbody>
+        </table>
+      </html>`;
+    const print = async (query: Record<string, string>) =>
+      inspectPdf(await elliot.print({ outputType: 'pdf', ...query }, html));
+
+    it('are added to every page', async () => {
+      const { pages, tags } = await print({});
+      const count = (name: string) => tags.filter((tag) => tag === name).length;
+
+      expect(pages.length).toBeGreaterThan(1);
+      expect(pages.every((page) => page.includes('Header'))).toBe(true);
+      expect(count('H1')).toBe(1);
+      expect(count('Figure: Logo')).toBe(1);
+      expect(count('Table')).toBe(pages.length);
+      expect(count('TH')).toBe(1);
+      expect(count('TD')).toBe(20);
+    });
+
+    it('can be turned off', async () => {
+      expect((await print({ tagged: 'false' })).tags).toEqual([]);
+    });
+
+    it('can not be combined with the compression', async () => {
+      const response = await elliot.print(
+        { outputType: 'pdf', tagged: 'true', compressionLevel: '1' },
+        html,
+      );
+
+      expect(response.status).toBe(400);
+      expect((await response.json()).message).toContain('removes the tags');
     });
   });
 

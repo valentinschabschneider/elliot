@@ -9,7 +9,7 @@ overrides:
 
 patchedDependencies:
   pagedjs-cli@0.4.3:
-    hash: 03ce9f6c5413c755ca1d9e5c32c0dfab82a5819c6d3d1159f63847fab27738a7
+    hash: 2bd6415bd8db994c28cb60f1dffa0f8571ee92fc1401436a31f0e9c3f8eb83d9
     path: patches/pagedjs-cli@0.4.3.patch
 
 importers:
@@ -81,7 +81,7 @@ importers:
         version: 1.2.1
       pagedjs-cli:
         specifier: ^0.4.3
-        version: 0.4.3(patch_hash=03ce9f6c5413c755ca1d9e5c32c0dfab82a5819c6d3d1159f63847fab27738a7)(yauzl@2.10.0)
+        version: 0.4.3(patch_hash=2bd6415bd8db994c28cb60f1dffa0f8571ee92fc1401436a31f0e9c3f8eb83d9)(yauzl@2.10.0)
       passport:
         specifier: ^0.7.0
         version: 0.7.0
@@ -7175,7 +7175,7 @@ snapshots:
 
   package-json-from-dist@1.0.1: {}
 
-  pagedjs-cli@0.4.3(patch_hash=03ce9f6c5413c755ca1d9e5c32c0dfab82a5819c6d3d1159f63847fab27738a7)(yauzl@2.10.0):
+  pagedjs-cli@0.4.3(patch_hash=2bd6415bd8db994c28cb60f1dffa0f8571ee92fc1401436a31f0e9c3f8eb83d9)(yauzl@2.10.0):
     dependencies:
       commander: 11.1.0
       express: 4.21.2

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
 import {
-  BadRequestException,
   Body,
   Controller,
   InternalServerErrorException,
@@ -25,12 +24,10 @@ import type { Response } from 'express';
 import { get } from 'env-var';
 import { ApiKeyAuthGuard } from '../auth/api-key-auth.guard';
 import { PrinterQueueService } from '../queue/printer-queue.service';
-import { PrintOptions } from '../whatever/print-options.interface';
 import { PrintRunnerService } from '../whatever/print-runner.service';
-import { assertOfflineInput } from './assert-offline-input';
 import { CollectService } from './collect.service';
 import { PrintDto } from './dto/print.dto';
-import { scopeCookies } from './scope-cookies';
+import { PrintOptionsService } from './print-options.service';
 
 const PRIORITY = 2;
 
@@ -43,6 +40,7 @@ export class PrintNowController {
     private readonly printerQueueService: PrinterQueueService,
     private readonly collectService: CollectService,
     private readonly printRunner: PrintRunnerService,
+    private readonly printOptions: PrintOptionsService,
   ) {}
 
   @Post()
@@ -56,47 +54,10 @@ export class PrintNowController {
   // @ApiProduces('application/pdf')
   async printNowPdfWithParamsPost(
     @Res({ passthrough: true }) response: Response,
-    @Query(new ValidationPipe({ transform: true }))
-    {
-      outputType,
-      url,
-      additionalScripts,
-      timeout,
-      injectPolyfill,
-      httpHeaders,
-      cookies,
-      compressionLevel,
-      offline,
-    }: PrintDto,
+    @Query(new ValidationPipe({ transform: true })) query: PrintDto,
     @Body() html: string,
   ): Promise<StreamableFile | string> {
-    assertOfflineInput({ offline, url, additionalScripts });
-
-    if (url === undefined && (typeof html !== 'string' || html === '')) {
-      throw new BadRequestException(
-        'You have to set either url or html parameter.',
-      );
-    } else if (url !== undefined) {
-      if (typeof html === 'string' && html !== '') {
-        throw new BadRequestException(
-          "You can't use both url and html parameters.",
-        );
-      } else {
-        html = undefined;
-      }
-    }
-
-    const options: PrintOptions = {
-      input: { url, html },
-      outputType,
-      additionalScripts,
-      timeout,
-      injectPolyfill,
-      httpHeaders,
-      cookies: scopeCookies(cookies, url),
-      compressionLevel,
-      offline,
-    };
+    const options = this.printOptions.create(query, html);
 
     if (get('REDIS_URL').asUrlObject() !== undefined) {
       const job = await this.printerQueueService.addPrintJob(options, PRIORITY);

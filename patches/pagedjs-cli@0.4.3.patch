@@ -76,7 +76,7 @@ diff --git a/src/printer.js b/src/printer.js
 index 206b4fcad71822e5c92b36fb469346a4cdd56bfb..5f8162ec7646a9c1308628e9bee8a5654cfe2210 100644
 --- a/src/printer.js
 +++ b/src/printer.js
-@@ -1,403 +1,564 @@
+@@ -1,403 +1,581 @@
 -import EventEmitter from "events";
 -import puppeteer from "puppeteer";
 +import EventEmitter from 'events';
@@ -416,6 +416,7 @@ index 206b4fcad71822e5c92b36fb469346a4cdd56bfb..5f8162ec7646a9c1308628e9bee8a565
 +		this.extraCookies = options.extraCookies || [];
 +
 +    this.offline = options.offline || false;
++    this.tagged = options.tagged;
 +
 +    this.pages = [];
 +
@@ -903,10 +904,26 @@ index 206b4fcad71822e5c92b36fb469346a4cdd56bfb..5f8162ec7646a9c1308628e9bee8a565
 +
 +      const outline = await parseOutline(page, options.outlineTags);
 +
++      if (this.tagged !== false) {
++        // The rest of a split table has no header cells. Chromium can take it
++        // for a table that is only used for the layout and leaves out its tags.
++        await page.evaluate(() => {
++          document
++            .querySelectorAll('table[data-split-from]:not([role])')
++            .forEach((table) => {
++              const ref = CSS.escape(table.dataset.splitFrom);
++              const start = document.querySelector(`table[data-ref="${ref}"]`);
++
++              if (start?.querySelector('th, caption')) table.role = 'table';
++            });
++        });
++      }
++
 +      let settings = {
 +        timeout: this.timeout,
 +        printBackground: true,
 +        displayHeaderFooter: false,
++        tagged: this.tagged,
 +        preferCSSPageSize: options.width ? false : true,
 +        width: options.width,
 +        height: options.height,

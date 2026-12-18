@@ -4,9 +4,8 @@ import { Response } from 'express';
 import { PagedJsService } from '../pagedjs/pagedjs.service';
 import { PrintStep } from '../pagedjs/print-step.enum';
 import { PreviewService } from '../preview/preview.service';
-import { CookieDto } from '../print/dto/print.dto';
-import { PrintInput } from './print-input.interface';
 import { PrintMedia } from './print-media.enum';
+import { PrintOptions } from './print-options.interface';
 import { IPrintService } from './print.service.interface';
 
 @Injectable()
@@ -19,39 +18,32 @@ export class PrintHtmlService implements IPrintService {
   ) {}
 
   async print(
-    input: PrintInput,
-    additionalScripts: string[],
-    timeout: number,
-    injectPolyfill: boolean,
-    httpHeaders: Record<string, string>,
-    cookies: CookieDto[],
+    options: PrintOptions,
     currentStepCallback: (step: PrintStep) => void,
-    compressionLevel: number,
-    offline: boolean,
   ): Promise<string> {
     const preview = true;
 
-    if (compressionLevel > 0) {
+    if (options.compressionLevel > 0) {
       this.logger.warn(
         'HTML compression is not supported and will be ignored.',
       );
     }
 
     return this.pagedjsService.generateHTML(
-      input,
+      options.input,
       this.pagedjsService.createPrinter(
         {
-          additionalScripts,
-          timeout,
+          additionalScripts: options.additionalScripts,
+          timeout: options.timeout,
           emulateMedia: (preview
             ? PrintMedia.SCREEN
             : PrintMedia.PRINT
           ).toString(),
           closeAfter: false,
-          disableScriptInjection: !injectPolyfill,
-          extraHTTPHeaders: httpHeaders,
-          extraCookies: cookies,
-          offline,
+          disableScriptInjection: !options.injectPolyfill,
+          extraHTTPHeaders: options.httpHeaders,
+          extraCookies: options.cookies,
+          offline: options.offline,
         },
         currentStepCallback,
       ),

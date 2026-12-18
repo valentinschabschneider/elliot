@@ -41,11 +41,10 @@ import { PrintSoonCreateDto } from '../queue/print-soon-create.dto';
 import { PrintSoonStatusDto } from '../queue/print-soon-status.dto';
 import { PrinterQueueService } from '../queue/printer-queue.service';
 import { RedisNotConfiguredException } from '../queue/redis.exception';
-import { assertOfflineInput } from './assert-offline-input';
 import { CollectService } from './collect.service';
 import { PrintUrlCallbackOptionalDto } from './dto/print-url-callback-optional.dto';
 import { CollectDto } from './dto/print-url-optional.dto';
-import { scopeCookies } from './scope-cookies';
+import { PrintOptionsService } from './print-options.service';
 
 const PRIORITY = 1;
 
@@ -58,6 +57,7 @@ export class PrintSoonController {
     private readonly printerQueueService: PrinterQueueService,
     private readonly collectService: CollectService,
     private readonly configService: ConfigService,
+    private readonly printOptions: PrintOptionsService,
   ) {}
 
   @Post()
@@ -71,54 +71,14 @@ export class PrintSoonController {
   })
   async printSoonWithParamsPost(
     @Query(new ValidationPipe({ transform: true }))
-    {
-      outputType,
-      url,
-      additionalScripts,
-      timeout,
-      injectPolyfill,
-      httpHeaders,
-      cookies,
-      callbackUrl,
-      compressionLevel,
-      offline,
-    }: PrintUrlCallbackOptionalDto,
+    query: PrintUrlCallbackOptionalDto,
     @Body() html?: string,
   ): Promise<PrintSoonCreateDto> {
     if (get('REDIS_URL').asUrlObject() === undefined)
       throw new RedisNotConfiguredException();
 
-    assertOfflineInput({ offline, url, additionalScripts });
-
-    if (url === undefined && (typeof html !== 'string' || html === '')) {
-      throw new BadRequestException(
-        'You have to set either url or html parameter.',
-      );
-    } else if (url !== undefined) {
-      if (typeof html === 'string' && html !== '') {
-        throw new BadRequestException(
-          "You can't use both url and html parameters.",
-        );
-      } else {
-        html = undefined;
-      }
-    }
-
-    cookies = scopeCookies(cookies, url);
-
     const job = await this.printerQueueService.addPrintJob(
-      {
-        input: { url, html },
-        outputType,
-        additionalScripts,
-        timeout,
-        injectPolyfill,
-        httpHeaders,
-        cookies,
-        callbackUrl,
-        compressionLevel,
-        offline,
-      },
+      this.printOptions.create(query, html),
       PRIORITY,
     );
 

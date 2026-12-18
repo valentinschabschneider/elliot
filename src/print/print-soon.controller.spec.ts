@@ -11,7 +11,7 @@ async function listen(
     ),
     getPrintJobStatus: jest.fn(async (job) => job),
   };
-  const controller = new PrintSoonController(queue as any, null, null);
+  const controller = new PrintSoonController(queue as any, null, null, null);
   const events = await controller.listenJobInfo('id');
 
   return (await lastValueFrom(events.pipe(toArray()))).map(({ data }) => data);

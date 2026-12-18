@@ -13,4 +13,5 @@ export interface PrintOptions {
   callbackUrl?: string | undefined;
   compressionLevel: number;
   offline: boolean;
+  tagged?: boolean;
 }

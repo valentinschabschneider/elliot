@@ -2,11 +2,9 @@ import { Injectable, Logger, StreamableFile } from '@nestjs/common';
 import { compress as compressPDF, Resolution } from 'compress-pdf';
 import { Response } from 'express';
 
-import { ConfigService } from '@nestjs/config';
 import { PagedJsService } from '../pagedjs/pagedjs.service';
 import { PrintStep } from '../pagedjs/print-step.enum';
-import { CookieDto } from '../print/dto/print.dto';
-import { PrintInput } from './print-input.interface';
+import { PrintOptions } from './print-options.interface';
 import { IPrintService } from './print.service.interface';
 
 // The image quality is what Ghostscript uses for the resolution by default
@@ -25,43 +23,34 @@ const compressionLevels: Record<
 export class PrintPdfService implements IPrintService {
   private readonly logger = new Logger(PrintPdfService.name);
 
-  constructor(
-    private readonly configService: ConfigService,
-    private readonly pagedjsService: PagedJsService,
-  ) {}
+  constructor(private readonly pagedjsService: PagedJsService) {}
 
   public async print(
-    input: PrintInput,
-    additionalScripts: string[],
-    timeout: number,
-    injectPolyfill: boolean,
-    httpHeaders: Record<string, string>,
-    cookies: CookieDto[],
+    options: PrintOptions,
     currentStepCallback: (step: PrintStep) => void,
-    compressionLevel: number,
-    offline: boolean,
   ): Promise<string> {
+    const { compressionLevel } = options;
+
     let file = await this.pagedjsService.printPdf(
-      input,
+      options.input,
       this.pagedjsService.createPrinter(
         {
-          additionalScripts,
-          timeout,
+          additionalScripts: options.additionalScripts,
+          timeout: options.timeout,
           closeAfter: true,
-          disableScriptInjection: !injectPolyfill,
-          extraHTTPHeaders: httpHeaders,
-          extraCookies: cookies,
-          offline,
+          disableScriptInjection: !options.injectPolyfill,
+          extraHTTPHeaders: options.httpHeaders,
+          extraCookies: options.cookies,
+          offline: options.offline,
+          // Tags would not survive the compression
+          tagged: options.tagged !== false && !compressionLevel,
         },
         currentStepCallback,
       ),
       currentStepCallback,
     );
 
-    if (
-      compressionLevel > 0 ||
-      this.configService.get<number>('compressionLevel') > 0
-    ) {
+    if (compressionLevel > 0) {
       currentStepCallback(PrintStep.COMPRESSING);
 
       file = await compressPDF(

@@ -5,6 +5,7 @@ import { QueueModule } from '../queue/queue.module';
 import { WhateverModule } from '../whatever/whatever.module';
 import configuration from './collect.configuration';
 import { CollectService } from './collect.service';
+import { PrintOptionsService } from './print-options.service';
 import { PrintNowController } from './print-now.controller';
 import { PrintSoonController } from './print-soon.controller';
 
@@ -16,7 +17,7 @@ import { PrintSoonController } from './print-soon.controller';
       load: [configuration],
     }),
   ],
-  providers: [CollectService],
+  providers: [CollectService, PrintOptionsService],
   controllers: [PrintNowController, PrintSoonController],
 })
 export class PrintModule {}

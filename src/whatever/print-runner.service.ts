@@ -26,17 +26,7 @@ export class PrintRunnerService {
     try {
       const data = await this.printServiceFactory
         .create(outputType)
-        .print(
-          options.input,
-          options.additionalScripts,
-          options.timeout,
-          options.injectPolyfill,
-          options.httpHeaders,
-          options.cookies,
-          currentStepCallback,
-          options.compressionLevel,
-          options.offline,
-        );
+        .print(options, currentStepCallback);
 
       this.logger.log(`Print ${id} finished after ${duration()}`);
 

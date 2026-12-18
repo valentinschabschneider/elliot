@@ -64,6 +64,14 @@ With `offline=true` nothing is loaded from the network during the print. This on
 
 Elliot is able to output PDF's and HTML. The HTML output is a kind of preview of what the generated PDF would look like.
 
+### Tagged PDF's
+
+PDF's contain the structure of the document, such as headings, lists, tables and the text alternatives of images, so that screen readers can use them. Set the `lang` of your HTML as well. With `tagged=false` the files get smaller.
+
+The compression removes the tags. With `tagged=true` the request is refused if the PDF would be compressed, by the request itself or by `COMPRESSION_LEVEL`.
+
+Paged.js splits the content into pages, so a paragraph or table that continues on the next page is a new paragraph or table there. The headers and footers of the pages are not part of the structure. The result does not conform to PDF/UA.
+
 ### Logs
 
 Every print is logged with its id, how long it took and, if it failed, the error with its stack trace. For `print/soon` it is the id of the job.

@@ -211,4 +211,12 @@ export class PrintDto {
     default: 0,
   })
   compressionLevel?: number = 0;
+  @Transform(({ value }) => value === 'true')
+  @IsOptional()
+  @ApiPropertyOptional({
+    description:
+      'Add the structure of the document for screen readers. Set it to make sure that the PDF has tags, because the compression removes them, or turn it off for smaller files.',
+    default: true,
+  })
+  tagged?: boolean;
 }
