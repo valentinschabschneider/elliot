@@ -470,8 +470,8 @@ describe('Printing', () => {
         ),
       );
 
-      expect(service.logs).toMatch(/Print [\w-]{36} finished after \d+ ms/);
-      expect(service.logs).toMatch(
+      await service.waitForLog(/Print [\w-]{36} finished after \d+ ms/);
+      await service.waitForLog(
         /Print [\w-]{36} failed after \d+ ms: Nope[^]*?\n\s+at /,
       );
     });

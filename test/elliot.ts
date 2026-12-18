@@ -55,6 +55,17 @@ export class Elliot {
     return this.output;
   }
 
+  /** The output can arrive after the response. */
+  async waitForLog(pattern: RegExp): Promise<void> {
+    for (let i = 0; i < 50 && !pattern.test(this.output); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    if (!pattern.test(this.output)) {
+      throw new Error(`${pattern} is not in the logs:\n${this.output}`);
+    }
+  }
+
   request(
     method: string,
     path: string,
