@@ -23,7 +23,7 @@ The print `soon` endpoint returns a job id with whicht you can check the job sta
 
 ### Input types
 
-URL's (file paths with the `file://` protocol as well) and raw HTML are supported.
+`http` and `https` URL's and raw HTML are supported. To print a local file, send its content as raw HTML.
 
 ### Hooks
 

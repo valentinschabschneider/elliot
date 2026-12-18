@@ -125,10 +125,11 @@ export class PrintDto {
   })
   outputType: PrintOutputType;
   @ApiProperty({
-    description: 'Url of the page to be printed.',
+    description: 'Http(s) url of the page to be printed.',
     required: false,
   })
   @IsOptional()
+  @IsHttpUrl()
   url?: string;
   @IsArray()
   @IsHttpUrl({ each: true })

@@ -173,6 +173,23 @@ describe('Printing', () => {
       );
     });
 
+    it.each(['file:///etc/hostname', '/etc/hostname'])(
+      'refuses the file %s',
+      async (url) => {
+        for (const path of ['/print/now', '/print/soon']) {
+          const response = await elliot.request('POST', path, {
+            outputType: 'pdf',
+            url,
+          });
+
+          expect(response.status).toBe(400);
+          expect((await response.json()).message).toEqual([
+            'url can only contain http and https urls',
+          ]);
+        }
+      },
+    );
+
     it('says when Paged.js is missing', async () => {
       const response = await elliot.print(
         { outputType: 'pdf', injectPolyfill: 'false', timeout: '2000' },
