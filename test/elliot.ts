@@ -70,21 +70,27 @@ export class Elliot {
     method: string,
     path: string,
     query: Record<string, string> = {},
-    html?: string,
+    body?: string | FormData,
     headers: Record<string, string> = { 'X-API-KEY': API_KEY },
   ): Promise<Response> {
     return fetch(
       `http://127.0.0.1:${this.port}${path}?${new URLSearchParams(query)}`,
       {
         method,
-        headers: { ...headers, ...(html && { 'content-type': 'text/html' }) },
-        body: html,
+        headers: {
+          ...headers,
+          ...(typeof body === 'string' && { 'content-type': 'text/html' }),
+        },
+        body,
       },
     );
   }
 
-  print(query: Record<string, string>, html?: string): Promise<Response> {
-    return this.request('POST', '/print/now', query, html);
+  print(
+    query: Record<string, string>,
+    body?: string | FormData,
+  ): Promise<Response> {
+    return this.request('POST', '/print/now', query, body);
   }
 }
 

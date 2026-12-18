@@ -49,11 +49,12 @@ export class PrinterQueueService {
    * doesn't need them anymore.
    */
   public async removeInput(job: Job<PrintOptions>): Promise<void> {
-    const { url } = job.data.input ?? {};
+    const { input, pdfa } = job.data;
 
     await job.update({
       ...job.data,
-      input: { url },
+      input: { url: input?.url },
+      pdfa: pdfa && { level: pdfa.level },
       cookies: [],
       httpHeaders: {},
     });

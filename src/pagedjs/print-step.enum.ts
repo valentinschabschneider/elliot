@@ -4,4 +4,5 @@ export enum PrintStep {
   GENERATING = 'generating',
   POST_PROCESSING = 'postprocessing',
   COMPRESSING = 'compressing',
+  CONVERTING = 'converting',
 }

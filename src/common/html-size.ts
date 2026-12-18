@@ -16,3 +16,12 @@ export function getMaxHtmlSize(): string {
 
   return size;
 }
+
+/** The same limit as a number of bytes. */
+export function getMaxHtmlBytes(): number {
+  const [, value, unit = 'b'] = getMaxHtmlSize().match(/^([\d.]+)\s*(\w+)?$/);
+
+  return Math.floor(
+    Number(value) * 1024 ** ['b', 'kb', 'mb', 'gb'].indexOf(unit.toLowerCase()),
+  );
+}

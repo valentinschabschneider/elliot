@@ -31,6 +31,7 @@ jobs:
       COMPRESS_PDF_SKIP_DOWNLOAD: true
       REDIS_URL: redis://127.0.0.1:6379
       BROWSERLESS_ENDPOINT: ws://127.0.0.1:4000/chromium?token=test
+      VERAPDF: docker run --rm -v /tmp:/tmp verapdf/cli:v1.30.4
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -38,6 +39,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y ghostscript
+      - run: docker pull verapdf/cli:v1.30.4
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - run: pnpm test

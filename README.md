@@ -72,6 +72,29 @@ The compression removes the tags. With `tagged=true` the request is refused if t
 
 Paged.js splits the content into pages, so a paragraph or table that continues on the next page is a new paragraph or table there. The headers and footers of the pages are not part of the structure. The result does not conform to PDF/UA.
 
+### PDF/A and electronic invoices
+
+`pdfa=2b` or `pdfa=3b` creates a PDF/A for archiving. It can be combined with the compression. The conversion removes the tags, so `tagged=true` is refused.
+
+A file can be attached to a PDF/A-3. Send the HTML and the file as `multipart/form-data` for that, with the names `html` and `attachment`. It works with `now` and `soon`, and instead of `html` you can also use `url`.
+
+```sh
+curl "http://localhost:3000/print/now?outputType=pdf&pdfa=3b&facturxProfile=EN%2016931" \
+  -H "X-API-KEY: ..." \
+  -F "html=@invoice.html" \
+  -F "attachment=@factur-x.xml;type=text/xml" \
+  -o invoice.pdf
+```
+
+With `facturxProfile` the metadata of Factur-X and ZUGFeRD is added. It can be `MINIMUM`, `BASIC WL`, `BASIC`, `EN 16931`, `EXTENDED` or `XRECHNUNG`, and has to be the profile of the XML file. The file has to be called `factur-x.xml` or `xrechnung.xml`.
+
+Your app has to create the XML file. Elliot embeds it as it is, and does not check if it is valid or has the same content as the HTML.
+
+| Parameter                | Description                                                                               | Default                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `attachmentRelationship` | What the file is to the PDF: `Source`, `Data`, `Alternative`, `Supplement`, `Unspecified` | `Unspecified`. With a profile `Alternative`, or `Data` for `MINIMUM` and `BASIC WL` |
+| `facturxVersion`         | Version of Factur-X in the metadata                                                       | `1.0`                                                                               |
+
 ### Logs
 
 Every print is logged with its id, how long it took and, if it failed, the error with its stack trace. For `print/soon` it is the id of the job.
@@ -102,7 +125,7 @@ Print 2f6c1c9e-... finished after 1840 ms
 | ENABLE_DASHBOARDS           | Enable the `/api` and `/bull-board` routes. `/bull-board` also needs `BULL_BOARD_PASSWORD`.                          | false   |
 | DEBUG                       | This is passed to pagedjs-cli.                                                                                       | false   |
 | BULL_BOARD_PASSWORD         | Basic-Auth password for the queues dashboard                                                                         |         |
-| MAX_HTML_SIZE               | Largest raw HTML document that is accepted, for example `500kb` or `10mb`. Larger ones are answered with a 413.       | 10mb    |
+| MAX_HTML_SIZE               | Largest raw HTML document or attachment that is accepted, for example `500kb` or `10mb`.                             | 10mb    |
 | COMPRESSION_LEVEL           | Compression level for the generated PDF file. Between 0 (no compression) and 5 (maximum compression)                 | 0       |
 
 Special characters in the token of `BROWSERLESS_ENDPOINT` have to be URL-encoded, for example `%23` for `#`.
@@ -120,4 +143,4 @@ For your convenience Elliot exposes a view static files that can come in handy (
 
 Use the included `.devcontainer` as your dev environment.
 
-`pnpm test` runs the unit tests. The print tests (`pnpm run build && pnpm run test:e2e`) need Redis and Browserless, set `REDIS_URL` and `BROWSERLESS_ENDPOINT` for them. Pages are served from your machine. If the browser can't reach it as `host.docker.internal`, set `TEST_HOST`.
+`pnpm test` runs the unit tests. The print tests (`pnpm run build && pnpm run test:e2e`) need Redis and Browserless, set `REDIS_URL` and `BROWSERLESS_ENDPOINT` for them. Pages are served from your machine. If the browser can't reach it as `host.docker.internal`, set `TEST_HOST`. The PDF/A tests also need Ghostscript and [veraPDF](https://verapdf.org), set `VERAPDF` to its command. They are skipped without it.

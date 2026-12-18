@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsDate,
+  IsIn,
   IsNumber,
   IsObject,
   IsOptional,
@@ -11,6 +12,16 @@ import {
   IsString,
 } from 'class-validator';
 import { IsHttpUrl } from '../../common/is-http-url.decorator';
+import type {
+  AttachmentRelationship,
+  FacturxProfile,
+  PdfaLevel,
+} from '../../pdfa/pdfa-options.interface';
+import {
+  attachmentRelationships,
+  facturxProfiles,
+  pdfaLevels,
+} from '../../pdfa/pdfa-options.interface';
 import { PrintOutputType } from '../../whatever/print-output-type.enum';
 
 export class CookieDto {
@@ -219,4 +230,35 @@ export class PrintDto {
     default: true,
   })
   tagged?: boolean;
+  @IsIn(pdfaLevels)
+  @IsOptional()
+  @ApiPropertyOptional({
+    description:
+      'Create a PDF/A for archiving. A file can only be attached to 3b.',
+    enum: pdfaLevels,
+  })
+  pdfa?: PdfaLevel;
+  @IsIn(attachmentRelationships)
+  @IsOptional()
+  @ApiPropertyOptional({
+    description:
+      'What the attachment is to the PDF. Depends on the profile for Factur-X, otherwise Unspecified.',
+    enum: attachmentRelationships,
+  })
+  attachmentRelationship?: AttachmentRelationship;
+  @IsIn(facturxProfiles)
+  @IsOptional()
+  @ApiPropertyOptional({
+    description:
+      'Profile of the attached Factur-X or ZUGFeRD invoice. Is written to the metadata of the PDF.',
+    enum: facturxProfiles,
+  })
+  facturxProfile?: FacturxProfile;
+  @IsString()
+  @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Version of Factur-X in the metadata of the PDF.',
+    default: '1.0',
+  })
+  facturxVersion?: string;
 }

@@ -1,4 +1,4 @@
-import { getMaxHtmlSize } from './html-size';
+import { getMaxHtmlBytes, getMaxHtmlSize } from './html-size';
 
 describe('getMaxHtmlSize', () => {
   afterEach(() => delete process.env.MAX_HTML_SIZE);
@@ -17,5 +17,19 @@ describe('getMaxHtmlSize', () => {
     process.env.MAX_HTML_SIZE = size;
 
     expect(() => getMaxHtmlSize()).toThrow('MAX_HTML_SIZE');
+  });
+});
+
+describe('getMaxHtmlBytes', () => {
+  afterEach(() => delete process.env.MAX_HTML_SIZE);
+
+  it.each([
+    ['2048', 2048],
+    ['500kb', 512000],
+    ['1.5 MB', 1572864],
+  ])('reads %s', (size, bytes) => {
+    process.env.MAX_HTML_SIZE = size;
+
+    expect(getMaxHtmlBytes()).toBe(bytes);
   });
 });

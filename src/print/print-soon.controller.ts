@@ -12,16 +12,11 @@ import {
   Res,
   Sse,
   StreamableFile,
+  UploadedFiles,
   UseGuards,
   ValidationPipe,
 } from '@nestjs/common';
-import {
-  ApiBody,
-  ApiConsumes,
-  ApiOkResponse,
-  ApiSecurity,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOkResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
   Observable,
@@ -44,6 +39,8 @@ import { RedisNotConfiguredException } from '../queue/redis.exception';
 import { CollectService } from './collect.service';
 import { PrintUrlCallbackOptionalDto } from './dto/print-url-callback-optional.dto';
 import { CollectDto } from './dto/print-url-optional.dto';
+import { AcceptPrintBody } from './print-body';
+import type { PrintBody, PrintFiles } from './print-body';
 import { PrintOptionsService } from './print-options.service';
 
 const PRIORITY = 1;
@@ -63,8 +60,7 @@ export class PrintSoonController {
   @Post()
   @UseGuards(ApiKeyAuthGuard)
   @ApiSecurity('Api key')
-  @ApiConsumes('text/html')
-  @ApiBody({ required: false })
+  @AcceptPrintBody()
   @ApiOkResponse({
     description: 'Id of print job.',
     type: PrintSoonCreateDto,
@@ -72,13 +68,14 @@ export class PrintSoonController {
   async printSoonWithParamsPost(
     @Query(new ValidationPipe({ transform: true }))
     query: PrintUrlCallbackOptionalDto,
-    @Body() html?: string,
+    @Body() body: PrintBody,
+    @UploadedFiles() files?: PrintFiles,
   ): Promise<PrintSoonCreateDto> {
     if (get('REDIS_URL').asUrlObject() === undefined)
       throw new RedisNotConfiguredException();
 
     const job = await this.printerQueueService.addPrintJob(
-      this.printOptions.create(query, html),
+      this.printOptions.create(query, body, files),
       PRIORITY,
     );
 

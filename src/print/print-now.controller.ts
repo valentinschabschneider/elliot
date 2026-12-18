@@ -9,16 +9,11 @@ import {
   Query,
   Res,
   StreamableFile,
+  UploadedFiles,
   UseGuards,
   ValidationPipe,
 } from '@nestjs/common';
-import {
-  ApiBody,
-  ApiConsumes,
-  ApiOkResponse,
-  ApiSecurity,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOkResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 
 import { get } from 'env-var';
@@ -27,6 +22,8 @@ import { PrinterQueueService } from '../queue/printer-queue.service';
 import { PrintRunnerService } from '../whatever/print-runner.service';
 import { CollectService } from './collect.service';
 import { PrintDto } from './dto/print.dto';
+import { AcceptPrintBody } from './print-body';
+import type { PrintBody, PrintFiles } from './print-body';
 import { PrintOptionsService } from './print-options.service';
 
 const PRIORITY = 2;
@@ -46,8 +43,7 @@ export class PrintNowController {
   @Post()
   @UseGuards(ApiKeyAuthGuard)
   @ApiSecurity('Api key')
-  @ApiConsumes('text/html')
-  @ApiBody({ required: false })
+  @AcceptPrintBody()
   @ApiOkResponse({
     description: 'PDF file or HTML string depending on the job output type.',
   })
@@ -55,9 +51,10 @@ export class PrintNowController {
   async printNowPdfWithParamsPost(
     @Res({ passthrough: true }) response: Response,
     @Query(new ValidationPipe({ transform: true })) query: PrintDto,
-    @Body() html: string,
+    @Body() body: PrintBody,
+    @UploadedFiles() files?: PrintFiles,
   ): Promise<StreamableFile | string> {
-    const options = this.printOptions.create(query, html);
+    const options = this.printOptions.create(query, body, files);
 
     if (get('REDIS_URL').asUrlObject() !== undefined) {
       const job = await this.printerQueueService.addPrintJob(options, PRIORITY);

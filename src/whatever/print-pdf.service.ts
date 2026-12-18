@@ -1,23 +1,13 @@
 import { Injectable, Logger, StreamableFile } from '@nestjs/common';
-import { compress as compressPDF, Resolution } from 'compress-pdf';
+import { compress as compressPDF } from 'compress-pdf';
 import { Response } from 'express';
 
 import { PagedJsService } from '../pagedjs/pagedjs.service';
 import { PrintStep } from '../pagedjs/print-step.enum';
+import { convertToPdfa } from '../pdfa/convert-to-pdfa';
+import { getCompression } from './compression-levels';
 import { PrintOptions } from './print-options.interface';
 import { IPrintService } from './print.service.interface';
-
-// The image quality is what Ghostscript uses for the resolution by default
-const compressionLevels: Record<
-  number,
-  { resolution: Resolution; imageQuality: number }
-> = {
-  1: { resolution: 'default', imageQuality: 300 },
-  2: { resolution: 'prepress', imageQuality: 300 },
-  3: { resolution: 'printer', imageQuality: 300 },
-  4: { resolution: 'ebook', imageQuality: 150 },
-  5: { resolution: 'screen', imageQuality: 72 },
-};
 
 @Injectable()
 export class PrintPdfService implements IPrintService {
@@ -29,9 +19,10 @@ export class PrintPdfService implements IPrintService {
     options: PrintOptions,
     currentStepCallback: (step: PrintStep) => void,
   ): Promise<string> {
-    const { compressionLevel } = options;
+    const { pdfa } = options;
+    const compression = getCompression(options.compressionLevel);
 
-    let file = await this.pagedjsService.printPdf(
+    let file: Uint8Array = await this.pagedjsService.printPdf(
       options.input,
       this.pagedjsService.createPrinter(
         {
@@ -42,21 +33,25 @@ export class PrintPdfService implements IPrintService {
           extraHTTPHeaders: options.httpHeaders,
           extraCookies: options.cookies,
           offline: options.offline,
-          // Tags would not survive the compression
-          tagged: options.tagged !== false && !compressionLevel,
+          // Ghostscript removes them. A PDF/A still needs them here, because
+          // Chrome only writes the language of the document with them.
+          tagged: !!pdfa || (options.tagged !== false && !compression),
         },
         currentStepCallback,
       ),
       currentStepCallback,
     );
 
-    if (compressionLevel > 0) {
+    if (pdfa) {
+      currentStepCallback(PrintStep.CONVERTING);
+
+      file = await convertToPdfa(file, pdfa, compression);
+
+      this.logger.log(`Converted to PDF/A-${pdfa.level}`);
+    } else if (compression) {
       currentStepCallback(PrintStep.COMPRESSING);
 
-      file = await compressPDF(
-        Buffer.from(file),
-        compressionLevels[compressionLevel] ?? compressionLevels[1],
-      );
+      file = await compressPDF(Buffer.from(file), compression);
 
       this.logger.log('Compressed');
     }

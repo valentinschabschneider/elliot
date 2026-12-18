@@ -1,5 +1,6 @@
 import { execFileSync } from 'child_process';
-import { readFileSync } from 'fs';
+import { readFileSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
 import { join } from 'path';
 
 import { Elliot, PageServer } from './elliot';
@@ -54,9 +55,15 @@ async function readPdf(response: Response): Promise<string[]> {
   return (await inspectPdf(response)).pages;
 }
 
-async function inspectPdf(
-  response: Response,
-): Promise<{ pages: string[]; tags: string[] }> {
+interface Pdf {
+  pages: string[];
+  tags: string[];
+  title: string;
+  lang: string;
+  attachments: { name: string; content: string }[];
+}
+
+async function inspectPdf(response: Response): Promise<Pdf> {
   const body = Buffer.from(await response.arrayBuffer());
 
   if (response.status !== 201) throw new Error(body.toString());
@@ -68,6 +75,27 @@ async function inspectPdf(
       stdio: ['pipe', 'pipe', 'ignore'],
     }),
   );
+}
+
+/** Returns the answer of veraPDF, which starts with PASS or FAIL. */
+async function validatePdfa(response: Response, level: string) {
+  const path = join(tmpdir(), `elliot-${process.pid}-${Date.now()}.pdf`);
+  const [command, ...args] = process.env.VERAPDF.split(' ');
+
+  writeFileSync(path, Buffer.from(await response.arrayBuffer()));
+
+  try {
+    return execFileSync(
+      command,
+      [...args, '-f', level, '--format', 'text', '-v', path],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+  } catch (error) {
+    // It also fails if the PDF is not valid
+    return error.stdout || `${error}`;
+  } finally {
+    rmSync(path);
+  }
 }
 
 async function expectInvoicePdf(response: Response): Promise<void> {
@@ -264,6 +292,110 @@ describe('Printing', () => {
       expect(response.status).toBe(400);
       expect((await response.json()).message).toContain('removes the tags');
     });
+  });
+
+  // Also needs Ghostscript
+  (process.env.VERAPDF ? describe : describe.skip)('PDF/A', () => {
+    const html = `<!doctype html>
+      <html lang="de">
+        <title>Rechnung & Gutschrift für <Käufer></title>
+        <meta name="author" content="Müller">
+        <style>h1 { color: rgb(200 0 0 / 50%) }</style>
+        <h1>Rechnung</h1>
+        <a href="https://example.com">Link</a>
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=">
+      </html>`;
+    const xml = '<?xml version="1.0"?><Rechnung>Käufer</Rechnung>';
+    const createForm = (name: string) => {
+      const form = new FormData();
+
+      form.append('html', html);
+      form.append('attachment', new Blob([xml], { type: 'text/xml' }), name);
+
+      return form;
+    };
+
+    it.each([
+      ['2b', '0'],
+      ['3b', '0'],
+      ['3b', '5'],
+    ])('%s is valid with compression level %s', async (pdfa, level) => {
+      const response = await elliot.print(
+        { outputType: 'pdf', pdfa, compressionLevel: level },
+        html,
+      );
+
+      expect(await validatePdfa(response.clone(), pdfa)).toMatch(/^PASS/);
+      expect(await inspectPdf(response)).toMatchObject({
+        title: 'Rechnung & Gutschrift für <Käufer>',
+        lang: 'de',
+        attachments: [],
+      });
+    });
+
+    it.each(['/print/now', '/print/soon'])(
+      'contains the invoice from %s',
+      async (path) => {
+        let response = await elliot.request(
+          'POST',
+          path,
+          { outputType: 'pdf', pdfa: '3b', facturxProfile: 'EN 16931' },
+          createForm('factur-x.xml'),
+        );
+
+        if (path === '/print/soon') {
+          const job = `${path}/jobs/${(await response.json()).id}`;
+
+          await (await elliot.request('GET', `${job}/listen`)).text();
+          response = new Response(
+            await (await elliot.request('GET', `${job}/collect`)).arrayBuffer(),
+            { status: 201 },
+          );
+        }
+
+        const source = Buffer.from(
+          await response.clone().arrayBuffer(),
+        ).toString();
+
+        expect(source).toContain(
+          '<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>',
+        );
+        expect(source).toContain(
+          '<fx:DocumentFileName>factur-x.xml</fx:DocumentFileName>',
+        );
+        expect(await validatePdfa(response.clone(), '3b')).toMatch(/^PASS/);
+        expect((await inspectPdf(response)).attachments).toEqual([
+          { name: 'factur-x.xml', content: xml },
+        ]);
+      },
+    );
+
+    it('contains any other file', async () => {
+      const response = await elliot.print(
+        { outputType: 'pdf', pdfa: '3b', attachmentRelationship: 'Source' },
+        createForm('Einkäufe.xml'),
+      );
+
+      expect(await validatePdfa(response.clone(), '3b')).toMatch(/^PASS/);
+      expect((await inspectPdf(response)).attachments).toEqual([
+        { name: 'Einkäufe.xml', content: xml },
+      ]);
+    });
+  });
+
+  it('refuses files that are too large or have an unknown name', async () => {
+    const send = async (name: string, size: number) => {
+      const form = new FormData();
+
+      form.append('html', createHtml());
+      form.append(name, new Blob(['x'.repeat(size)]), 'a.txt');
+
+      return (await elliot.print({ outputType: 'pdf', pdfa: '3b' }, form))
+        .status;
+    };
+
+    expect(await send('attachment', 11e6)).toBe(413);
+    expect(await send('other', 1)).toBe(400);
   });
 
   describe('hooks', () => {

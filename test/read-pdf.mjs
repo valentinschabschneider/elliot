@@ -1,4 +1,4 @@
-// Prints the text of every page and the tags of the PDF from stdin. A separate
+// Prints the content that the tests need of the PDF from stdin. A separate
 // process, because jest can't load the ES modules of pdfjs-dist.
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { buffer } from 'stream/consumers';
@@ -26,4 +26,22 @@ for (let i = 1; i <= pdf.numPages; i++) {
   collectTags(await page.getStructTree());
 }
 
-process.stdout.write(JSON.stringify({ pages, tags }));
+const { info } = await pdf.getMetadata();
+const attachments = [];
+
+for (const [id, { filename }] of (await pdf.getAttachments()) ?? []) {
+  attachments.push({
+    name: filename,
+    content: Buffer.from(await pdf.getAttachmentContent(id)).toString(),
+  });
+}
+
+process.stdout.write(
+  JSON.stringify({
+    pages,
+    tags,
+    title: info.Title,
+    lang: info.Language,
+    attachments,
+  }),
+);

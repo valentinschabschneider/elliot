@@ -91,6 +91,9 @@ importers:
       passport-headerapikey:
         specifier: ^1.2.2
         version: 1.2.2
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
       puppeteer-core:
         specifier: ^26.3.0
         version: 26.3.0(yauzl@2.10.0)
