@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto';
+
 import { InjectQueue } from '@nestjs/bull';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
-import { Job, Queue } from 'bull';
-import { v4 as uuid } from 'uuid';
+import type { Job, Queue } from 'bull';
 
 import { get } from 'env-var';
 import { PrintOptions } from '../whatever/print-options.interface'; // TODO: mabye put somewhere else
@@ -24,7 +25,7 @@ export class PrinterQueueService {
     priority: number,
   ): Promise<Job> {
     const job = await this.printerQueue.add('print', options, {
-      jobId: uuid(),
+      jobId: randomUUID(),
       priority,
       attempts: 1,
     });

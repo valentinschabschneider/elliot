@@ -28,12 +28,13 @@ jobs:
         options: --add-host=host.docker.internal:host-gateway
     env:
       PUPPETEER_SKIP_DOWNLOAD: true
+      COMPRESS_PDF_SKIP_DOWNLOAD: true
       REDIS_URL: redis://127.0.0.1:6379
       BROWSERLESS_ENDPOINT: ws://127.0.0.1:4000/chromium?token=test
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm

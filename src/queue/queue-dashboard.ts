@@ -2,7 +2,7 @@ import { ExpressAdapter } from '@bull-board/express';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { DynamicModule, Logger } from '@nestjs/common';
 import { get } from 'env-var';
-import * as basicAuth from 'express-basic-auth';
+import basicAuth from 'express-basic-auth';
 
 const logger = new Logger('QueueDashboard');
 

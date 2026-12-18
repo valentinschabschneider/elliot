@@ -4,7 +4,7 @@ import {
   Process,
   Processor,
 } from '@nestjs/bull';
-import { Job } from 'bull';
+import type { Job } from 'bull';
 
 import { HttpService } from '@nestjs/axios';
 import { Logger } from '@nestjs/common';
