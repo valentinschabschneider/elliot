@@ -77,6 +77,10 @@ describe('Printing', () => {
     '/page': createHtml(),
     '/page-with-pagedjs': createHtml(hooks + pagedJs),
     '/page-with-late-pagedjs': createHtml(latePagedJs),
+    // Like the session replay of Sentry, with Puppeteer 20 this never ended
+    '/page-with-worker': createHtml(`<script>
+      new Worker(URL.createObjectURL(new Blob(['postMessage(1)'])));
+    </script>`),
     '/paged.js': pagedJsSource,
     '/configured.js': `document.documentElement.dataset.configured = 'yes'`,
   });
@@ -155,6 +159,15 @@ describe('Printing', () => {
           outputType: 'pdf',
           injectPolyfill: 'false',
           url: `${server.browserUrl}/page-with-late-pagedjs`,
+        }),
+      );
+    });
+
+    it('prints a page with a web worker', async () => {
+      await expectInvoicePdf(
+        await elliot.print({
+          outputType: 'pdf',
+          url: `${server.browserUrl}/page-with-worker`,
         }),
       );
     });

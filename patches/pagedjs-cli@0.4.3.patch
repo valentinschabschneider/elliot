@@ -393,7 +393,7 @@ index 206b4fcad71822e5c92b36fb469346a4cdd56bfb..5f8162ec7646a9c1308628e9bee8a565
 +    super();
 +
 +    this.debug = typeof options.debug !== 'undefined' ? options.debug : false;
-+    this.headless = options.headless !== false ? 'new' : false;
++    this.headless = options.headless !== false;
 +    this.allowLocal = options.allowLocal || false;
 +    this.allowRemote =
 +      typeof options.allowRemote !== 'undefined' ? options.allowRemote : true;
@@ -429,7 +429,7 @@ index 206b4fcad71822e5c92b36fb469346a4cdd56bfb..5f8162ec7646a9c1308628e9bee8a565
 +    let puppeteerOptions = {
 +      headless: this.headless,
 +      args: [],
-+      ignoreHTTPSErrors: this.ignoreHTTPSErrors,
++      acceptInsecureCerts: this.ignoreHTTPSErrors,
 +    };
 +
 +    if (process.platform === 'linux') {

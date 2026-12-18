@@ -6,5 +6,8 @@ onlyBuiltDependencies:
   - es5-ext
   - msgpackr-extract
   - puppeteer
+overrides:
+  # pagedjs-cli depends on version 20
+  pagedjs-cli>puppeteer: ^26.3.0
 patchedDependencies:
   pagedjs-cli@0.4.3: patches/pagedjs-cli@0.4.3.patch

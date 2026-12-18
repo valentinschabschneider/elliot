@@ -17,6 +17,6 @@ services:
     image: redis:7.4-alpine
 
   browserless:
-    image: ghcr.io/browserless/chromium:v2.31.0
+    image: ghcr.io/browserless/chromium:v2.66.1
     ports:
       - 4000:3000
