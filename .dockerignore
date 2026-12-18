@@ -2,7 +2,7 @@
 Dockerfile
 .dockerignore
 docker-compose.yml
-node_modules
-dist
+**/node_modules
+**/dist
 lib
 docker
