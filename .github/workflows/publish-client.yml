@@ -1,0 +1,34 @@
+name: Publish elliot-client
+
+# For example client-v0.2.0, the tags of the Docker image start with v
+on:
+  push:
+    tags:
+      - 'client-v*'
+
+permissions:
+  contents: read
+  # npm trusts this workflow, so it needs no token
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: true
+      COMPRESS_PDF_SKIP_DOWNLOAD: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Compare the tag with the version of the package
+        run: test "$GITHUB_REF_NAME" = "client-v$(node -p "require('./packages/client/package.json').version")"
+      - run: pnpm install --frozen-lockfile --filter elliot-client
+      - run: pnpm --filter elliot-client run check
+      - run: pnpm --filter elliot-client test
+      - run: npm publish
+        working-directory: packages/client
