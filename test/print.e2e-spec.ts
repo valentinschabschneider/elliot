@@ -285,6 +285,57 @@ describe('Printing', () => {
     });
   });
 
+  describe('without Browserless', () => {
+    const broken = new Elliot(3197, {
+      // Others would do its jobs otherwise
+      REDIS_URL: new URL('/2', process.env.REDIS_URL).href,
+      BROWSERLESS_ENDPOINT: 'ws://127.0.0.1:9/chromium?token=secret-token',
+    });
+
+    beforeAll(() => broken.start());
+    afterAll(() => broken.stop());
+
+    it('says that it can not be reached, but not the token', async () => {
+      const response = await broken.print({ outputType: 'pdf' }, createHtml());
+      const { message } = await response.json();
+
+      expect(response.status).toBe(500);
+      expect(message).toContain(
+        'Could not connect to Browserless at ws://127.0.0.1:9/chromium: nothing answers there',
+      );
+      expect(message).not.toContain('secret-token');
+    });
+
+    it('is not healthy', async () => {
+      const response = await broken.request(
+        'GET',
+        '/health',
+        {},
+        undefined,
+        {},
+      );
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        status: 'error',
+        browser: 'down',
+        redis: 'up',
+      });
+      expect(broken.logs).not.toContain('secret-token');
+    });
+  });
+
+  it('is healthy', async () => {
+    const response = await elliot.request('GET', '/health', {}, undefined, {});
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      status: 'ok',
+      browser: 'up',
+      redis: 'up',
+    });
+  });
+
   it('keeps header values out of logs and callbacks', async () => {
     const { id } = await (
       await elliot.request('POST', '/print/soon', {

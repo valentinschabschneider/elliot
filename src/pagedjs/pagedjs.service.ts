@@ -6,6 +6,7 @@ import {
   FrameAddStyleTagOptions,
 } from 'puppeteer-core';
 
+import { describeBrowserError } from './browser-endpoint';
 import { PagedJsException } from './pagedjs.exception';
 import { PrintStep } from './print-step.enum';
 
@@ -25,6 +26,17 @@ function toPuppeteerCookie(cookieObj: any): Record<string, any> {
   else if (typeof cookieObj.expires === 'number') cookie.expires = this.expires;
 
   return cookie;
+}
+
+async function openBrowser(printer: Printer): Promise<void> {
+  try {
+    await printer.setup();
+  } catch (error) {
+    // Without the original error, it contains the request with the token
+    throw new Error(
+      describeBrowserError(printer.browserWSEndpoint, error.message),
+    );
+  }
 }
 
 /**
@@ -49,7 +61,7 @@ async function runPrint<T>(
   });
 
   try {
-    return await Promise.race([print(), limit]);
+    return await Promise.race([openBrowser(printer).then(print), limit]);
   } finally {
     clearTimeout(timer);
 

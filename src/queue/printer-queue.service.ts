@@ -33,6 +33,11 @@ export class PrinterQueueService {
     return job;
   }
 
+  /** Fails if Redis can't be reached. */
+  public async ping(): Promise<void> {
+    await this.printerQueue.client.ping();
+  }
+
   public async getPrintJob(id: string): Promise<Job> {
     const job = await this.printerQueue.getJob(id);
 
