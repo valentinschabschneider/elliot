@@ -133,8 +133,8 @@ export class PrintSoonController {
   }
 
   @Sse('/jobs/:jobId/listen')
-  // @ApiSecurity('Api key')
-  // @UseGuards(ApiKeyAuthGuard) // TODO: implement api key as query param
+  @ApiSecurity('Api key')
+  @UseGuards(ApiKeyAuthGuard)
   @ApiOkResponse({
     description: 'Object that contains print job status information.',
     type: PrintSoonStatusDto,
@@ -150,7 +150,7 @@ export class PrintSoonController {
 
     return interval(500).pipe(
       concatMap(() =>
-        from(this.printerQueueService.getPrintJobStatus(job)).pipe(
+        from(this.getCurrentStatus(jobId)).pipe(
           map((status) => {
             if (
               status.state === lastStatus?.state &&
@@ -165,7 +165,10 @@ export class PrintSoonController {
       ),
       filter((status): status is PrintSoonStatusDto => status !== null),
       takeWhile(
-        (status) => status.state !== JobProgress.COMPLETED && !status.error,
+        (status) =>
+          status.state !== JobProgress.COMPLETED &&
+          status.state !== 'failed' &&
+          !status.error,
         true,
       ),
       map(
@@ -174,6 +177,14 @@ export class PrintSoonController {
         }),
       ),
     );
+  }
+
+  private async getCurrentStatus(jobId: string): Promise<PrintSoonStatusDto> {
+    const job = await this.printerQueueService.getPrintJob(jobId);
+
+    return job
+      ? this.printerQueueService.getPrintJobStatus(job)
+      : { state: 'removed', error: 'Job not found' };
   }
 
   @Get('/jobs/:jobId/collect')

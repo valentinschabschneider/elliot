@@ -26,20 +26,26 @@ export class CallbackQueueConsumer {
 
     const printJob = await this.printerQueueService.getPrintJob(job.data);
 
+    if (!printJob) throw new Error(`Print job ${job.data} not found`);
+
     this.logger.log(`Sending callback ${printJob.data.callbackUrl}`);
 
     const printJobStatus =
       await this.printerQueueService.getPrintJobStatus(printJob);
 
-    await lastValueFrom(
-      this.httpService.post(
-        printJob.data.callbackUrl,
-        { jobId: printJob.id, ...printJobStatus },
-        {
-          headers: printJob.data.httpHeaders,
-        },
-      ),
-    );
+    try {
+      await lastValueFrom(
+        this.httpService.post(
+          printJob.data.callbackUrl,
+          { jobId: printJob.id, ...printJobStatus },
+          {
+            headers: printJob.data.httpHeaders,
+          },
+        ),
+      );
+    } finally {
+      await this.printerQueueService.removeHttpHeaders(printJob);
+    }
   }
 
   @OnQueueCompleted({ name: 'callback' })

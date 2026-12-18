@@ -27,7 +27,7 @@ export class PrintPdfService implements IPrintService {
     cookies: CookieDto[],
     currentStepCallback: (step: PrintStep) => void,
     compressionLevel: number,
-  ): Promise<Array<number>> {
+  ): Promise<string> {
     let file = await this.pagedjsService.printPdf(
       input,
       this.pagedjsService.createPrinter(
@@ -80,12 +80,16 @@ export class PrintPdfService implements IPrintService {
       this.logger.log('Compressed');
     }
 
-    return Array.from(file);
+    // The result is stored in Redis as JSON
+    return Buffer.from(file).toString('base64');
   }
 
   public createResponse(data: any, response: Response): StreamableFile {
     response.contentType('application/pdf');
 
-    return new StreamableFile(Uint8Array.from(data));
+    return new StreamableFile(
+      // Jobs finished by versions up to 0.6.1 contain an array of numbers
+      Array.isArray(data) ? Uint8Array.from(data) : Buffer.from(data, 'base64'),
+    );
   }
 }

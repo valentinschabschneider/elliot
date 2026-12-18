@@ -13,6 +13,7 @@ import { PrintStep } from '../pagedjs/print-step.enum';
 import { PrintOptions } from '../whatever/print-options.interface';
 import { PrintServiceFactory } from '../whatever/print.service.factory';
 import { JobReturnValue } from './job-return-value.interface';
+import { PrinterQueueService } from './printer-queue.service';
 
 @Processor({ name: 'printer' })
 export class PrinterQueueConsumer {
@@ -20,6 +21,7 @@ export class PrinterQueueConsumer {
 
   constructor(
     private readonly printServiceFactory: PrintServiceFactory,
+    private readonly printerQueueService: PrinterQueueService,
     @InjectQueue('callbacker') private callbackerQueue: Queue,
   ) {}
 
@@ -30,20 +32,24 @@ export class PrinterQueueConsumer {
   async transcode(job: Job<PrintOptions>): Promise<JobReturnValue> {
     this.logger.log(`Process job ${job.id}`);
 
-    const printService = this.printServiceFactory.create(job.data.outputType);
+    try {
+      const printService = this.printServiceFactory.create(job.data.outputType);
 
-    const data = await printService.print(
-      job.data.input,
-      job.data.additionalScripts,
-      job.data.timeout,
-      job.data.injectPolyfill,
-      job.data.httpHeaders,
-      job.data.cookies,
-      async (step: PrintStep) => await job.progress(step.toString()),
-      job.data.compressionLevel,
-    );
+      const data = await printService.print(
+        job.data.input,
+        job.data.additionalScripts,
+        job.data.timeout,
+        job.data.injectPolyfill,
+        job.data.httpHeaders,
+        job.data.cookies,
+        async (step: PrintStep) => await job.progress(step.toString()),
+        job.data.compressionLevel,
+      );
 
-    return { data, outputType: job.data.outputType };
+      return { data, outputType: job.data.outputType };
+    } finally {
+      await this.printerQueueService.removeInput(job);
+    }
   }
 
   @OnQueueCompleted({ name: 'print' })
@@ -54,8 +60,17 @@ export class PrinterQueueConsumer {
   }
 
   @OnQueueFailed({ name: 'print' })
-  failedHandler(job: Job, e: Error) {
+  async failedHandler(job: Job, e: Error) {
     this.logger.error(`Failed print ${job.id}`, e);
+
+    // Also needed here, stalled jobs fail without getting back to transcode
+    await this.printerQueueService
+      .removeInput(job)
+      .catch((error) =>
+        this.logger.warn(
+          `Could not remove input of job ${job.id}: ${error.message}`,
+        ),
+      );
 
     this.processHandler(job);
   }

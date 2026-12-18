@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   InternalServerErrorException,
+  Logger,
   Post,
   Query,
   Res,
@@ -31,6 +32,8 @@ const PRIORITY = 2;
 @Controller('print/now')
 @ApiTags('print/now')
 export class PrintNowController {
+  private readonly logger = new Logger(PrintNowController.name);
+
   constructor(
     private readonly printerQueueService: PrinterQueueService,
     private readonly collectService: CollectService,
@@ -95,6 +98,15 @@ export class PrintNowController {
       try {
         jobReturnValue = await job.finished();
       } catch (e) {
+        // Nobody knows the id of this job, so it can't be looked up later
+        await this.printerQueueService
+          .removePrintJob(job)
+          .catch((error) =>
+            this.logger.warn(
+              `Could not remove job ${job.id}: ${error.message}`,
+            ),
+          );
+
         throw new InternalServerErrorException(e.message);
       }
 

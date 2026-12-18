@@ -10,6 +10,7 @@ import {
   IsPositive,
   IsString,
 } from 'class-validator';
+import { IsHttpUrl } from '../../common/is-http-url.decorator';
 import { PrintOutputType } from '../../whatever/print-output-type.enum';
 
 export class CookieDto {
@@ -127,13 +128,14 @@ export class PrintDto {
   @IsOptional()
   url?: string;
   @IsArray()
+  @IsHttpUrl({ each: true })
   @Transform(({ value }) =>
     Array.isArray(value) ? value : value === undefined ? [] : [value],
   )
   @IsOptional()
   @Expose({ name: 'additionalScript' })
   @ApiPropertyOptional({
-    description: 'Additional scripts to load.',
+    description: 'Http(s) urls of additional scripts to load.',
     default: [],
   })
   additionalScripts?: string[];
