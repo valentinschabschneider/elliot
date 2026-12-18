@@ -1,6 +1,6 @@
 # Printing finished HTML from SvelteKit
 
-Status: stages 1 to 3 are implemented, the rest is a proposal. Written 2026-12-18 and revised
+Status: stages 1 to 4 are implemented, the rest is a proposal. Written 2026-12-18 and revised
 after an independent review the same day. The findings describe Elliot 0.6.1, before
 stage 1.
 
@@ -206,5 +206,5 @@ preview and for running headers built from elements.
 
 ## Open questions
 
-1. Vite plugin or HTTP for styles and fonts (stage 4)?
+1. Vite plugin or HTTP for styles and fonts (stage 4)? Decided: a Vite plugin.
 2. Should Elliot keep cookie and header passing long term, or only for URLs?
