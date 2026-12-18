@@ -453,13 +453,16 @@ describe('Printing', () => {
   describe('logs', () => {
     const withoutRedis = new Elliot(3196, { REDIS_URL: undefined });
 
-    beforeAll(() => withoutRedis.start());
     afterAll(() => withoutRedis.stop());
 
     it.each([
       ['with', elliot],
       ['without', withoutRedis],
     ])('contain every print %s Redis', async (_, service) => {
+      // Started here, because it connects to the default port of Redis and
+      // would take the jobs of the other one
+      if (service === withoutRedis) await service.start();
+
       await expectInvoicePdf(
         await service.print({ outputType: 'pdf' }, createHtml()),
       );
