@@ -50,20 +50,26 @@ const createHtml = (head = '', end = '') => `<!doctype html>
   </body>
 </html>`;
 
-async function expectInvoicePdf(response: Response): Promise<void> {
+async function readPdf(response: Response): Promise<string[]> {
   const body = Buffer.from(await response.arrayBuffer());
 
   if (response.status !== 201) throw new Error(body.toString());
 
-  const pages = JSON.parse(
+  return JSON.parse(
     execFileSync(process.execPath, [join(__dirname, 'read-pdf.mjs')], {
       input: body,
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'ignore'],
     }),
   );
+}
 
-  expect(pages).toEqual(['First pageText', 'Second pageText', 'Third page']);
+async function expectInvoicePdf(response: Response): Promise<void> {
+  expect(await readPdf(response)).toEqual([
+    'First pageText',
+    'Second pageText',
+    'Third page',
+  ]);
 }
 
 describe('Printing', () => {
@@ -117,6 +123,31 @@ describe('Printing', () => {
         ),
       );
     });
+
+    // With different heights, the end of the page is at a different place in the row
+    it.each([5, 6, 8, 10])(
+      'prints every row of a table with a padding of %i px',
+      async (padding) => {
+        const rows = Array.from({ length: 60 }, (_, i) => `row-${i + 1};`);
+        const response = await elliot.print(
+          { outputType: 'pdf' },
+          `<!doctype html>
+          <style>
+            @page { size: A4; margin: 20mm }
+            /* This syntax made Paged.js fail */
+            @media (width >= 40rem) { table { color: red } }
+            * { margin: 0; padding: 0 }
+            table { border-collapse: collapse }
+            td { font: 14px/20px sans-serif; padding: ${padding}px 0 }
+          </style>
+          <table><tbody>
+            ${rows.map((row) => `<tr><td>${row}</td></tr>`).join('')}
+          </tbody></table>`,
+        );
+
+        expect((await readPdf(response)).join('')).toBe(rows.join(''));
+      },
+    );
 
     it('waits for a page that loads Paged.js late', async () => {
       await expectInvoicePdf(

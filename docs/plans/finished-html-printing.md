@@ -1,6 +1,6 @@
 # Printing finished HTML from SvelteKit
 
-Status: stages 1 to 4 are implemented, the rest is a proposal. Written 2026-12-18 and revised
+Status: all stages are implemented. Written 2026-12-18 and revised
 after an independent review the same day. The findings describe Elliot 0.6.1, before
 stage 1.
 
@@ -178,9 +178,13 @@ Done when preview and PDF have the same page breaks in Chromium.
 
 ### Stage 6: SvelteKit 3 and one real invoice
 
-Done early: elliot-svelte is built with SvelteKit 3 and tested with 2 and 3. Still open:
-move one real invoice over and compare the PDFs. URL
-printing stays available.
+Done: elliot-svelte is built with SvelteKit 3 and tested with 2 and 3. Instead of moving a
+real invoice, its example app has one with the same parts: a table over several pages with
+a repeated header, totals, and a header and footer with the page count on every page.
+
+It showed that Paged.js can lose a table row at the end of a page if only the padding of
+the row has no space left. This is fixed in elliot-svelte and in Elliot's own copy of
+Paged.js, so URL printing has the fix too. URL printing stays available.
 
 ### Later: Chromium's own paging
 
