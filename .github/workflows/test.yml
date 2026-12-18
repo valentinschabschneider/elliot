@@ -19,7 +19,7 @@ jobs:
         ports:
           - 6379:6379
       browserless:
-        image: ghcr.io/browserless/chromium:v2.31.0
+        image: ghcr.io/browserless/chromium:v2.66.1
         env:
           TOKEN: test
           MAX_CONCURRENT_SESSIONS: 10
