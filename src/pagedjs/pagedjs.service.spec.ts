@@ -28,7 +28,6 @@ describe('PagedJsService', () => {
   });
 
   it('stops a print that never finishes', async () => {
-    jest.spyOn(console, 'error').mockImplementation();
     const printer = createPrinter(() => new Promise(() => undefined));
 
     await expect(service.printPdf(input, printer, jest.fn())).rejects.toThrow(

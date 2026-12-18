@@ -382,6 +382,33 @@ describe('Printing', () => {
     });
   });
 
+  describe('logs', () => {
+    const withoutRedis = new Elliot(3196, { REDIS_URL: undefined });
+
+    beforeAll(() => withoutRedis.start());
+    afterAll(() => withoutRedis.stop());
+
+    it.each([
+      ['with', elliot],
+      ['without', withoutRedis],
+    ])('contain every print %s Redis', async (_, service) => {
+      await expectInvoicePdf(
+        await service.print({ outputType: 'pdf' }, createHtml()),
+      );
+      await service.print(
+        { outputType: 'pdf' },
+        createHtml(
+          '<script>PagedConfig = { before: () => { throw new Error("Nope") } }</script>',
+        ),
+      );
+
+      expect(service.logs).toMatch(/Print [\w-]{36} finished after \d+ ms/);
+      expect(service.logs).toMatch(
+        /Print [\w-]{36} failed after \d+ ms: Nope[^]*?\n\s+at /,
+      );
+    });
+  });
+
   it('is healthy', async () => {
     const response = await elliot.request('GET', '/health', {}, undefined, {});
 

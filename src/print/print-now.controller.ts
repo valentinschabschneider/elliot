@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   BadRequestException,
   Body,
@@ -23,7 +25,8 @@ import type { Response } from 'express';
 import { get } from 'env-var';
 import { ApiKeyAuthGuard } from '../auth/api-key-auth.guard';
 import { PrinterQueueService } from '../queue/printer-queue.service';
-import { PrintServiceFactory } from '../whatever/print.service.factory';
+import { PrintOptions } from '../whatever/print-options.interface';
+import { PrintRunnerService } from '../whatever/print-runner.service';
 import { assertOfflineInput } from './assert-offline-input';
 import { CollectService } from './collect.service';
 import { PrintDto } from './dto/print.dto';
@@ -39,7 +42,7 @@ export class PrintNowController {
   constructor(
     private readonly printerQueueService: PrinterQueueService,
     private readonly collectService: CollectService,
-    private readonly printServiceFactory: PrintServiceFactory,
+    private readonly printRunner: PrintRunnerService,
   ) {}
 
   @Post()
@@ -83,23 +86,20 @@ export class PrintNowController {
       }
     }
 
-    cookies = scopeCookies(cookies, url);
+    const options: PrintOptions = {
+      input: { url, html },
+      outputType,
+      additionalScripts,
+      timeout,
+      injectPolyfill,
+      httpHeaders,
+      cookies: scopeCookies(cookies, url),
+      compressionLevel,
+      offline,
+    };
 
     if (get('REDIS_URL').asUrlObject() !== undefined) {
-      const job = await this.printerQueueService.addPrintJob(
-        {
-          input: { url, html },
-          outputType,
-          additionalScripts,
-          timeout,
-          injectPolyfill,
-          httpHeaders,
-          cookies,
-          compressionLevel,
-          offline,
-        },
-        PRIORITY,
-      );
+      const job = await this.printerQueueService.addPrintJob(options, PRIORITY);
 
       let jobReturnValue = null;
 
@@ -124,22 +124,8 @@ export class PrintNowController {
         response,
       );
     } else {
-      const printService = this.printServiceFactory.create(outputType);
-
-      const data = await printService.print(
-        { url, html },
-        additionalScripts,
-        timeout,
-        injectPolyfill,
-        httpHeaders,
-        cookies,
-        async () => null,
-        compressionLevel,
-        offline,
-      );
-
       return this.collectService.buildCollectResponse(
-        { data, outputType },
+        await this.printRunner.run(randomUUID(), options, () => undefined),
         null,
         response,
       );

@@ -64,6 +64,15 @@ With `offline=true` nothing is loaded from the network during the print. This on
 
 Elliot is able to output PDF's and HTML. The HTML output is a kind of preview of what the generated PDF would look like.
 
+### Logs
+
+Every print is logged with its id, how long it took and, if it failed, the error with its stack trace. For `print/soon` it is the id of the job.
+
+```
+Print 2f6c1c9e-... started (pdf)
+Print 2f6c1c9e-... finished after 1840 ms
+```
+
 ### Health check
 
 `GET /health` checks if Browserless and Redis can be reached and needs no API key. It answers with the status 200 and `{ "status": "ok", "browser": "up", "redis": "up" }`, or with 503 if one of them is down. What is not configured is left out. The reason is in the log. Elliot itself works if there is any answer, so don't restart it because of a 503.
@@ -87,6 +96,8 @@ Elliot is able to output PDF's and HTML. The HTML output is a kind of preview of
 | BULL_BOARD_PASSWORD         | Basic-Auth password for the queues dashboard                                                                         |         |
 | MAX_HTML_SIZE               | Largest raw HTML document that is accepted, for example `500kb` or `10mb`. Larger ones are answered with a 413.       | 10mb    |
 | COMPRESSION_LEVEL           | Compression level for the generated PDF file. Between 0 (no compression) and 5 (maximum compression)                 | 0       |
+
+Special characters in the token of `BROWSERLESS_ENDPOINT` have to be URL-encoded, for example `%23` for `#`.
 
 ## General info
 
