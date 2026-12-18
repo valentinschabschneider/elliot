@@ -159,6 +159,15 @@ importers:
         specifier: ^6.0.0
         version: 6.0.3
 
+  packages/client:
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      typescript:
+        specifier: ^6.0.0
+        version: 6.0.3
+
 packages:
 
   '@ampproject/remapping@2.3.0':

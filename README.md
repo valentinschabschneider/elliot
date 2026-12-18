@@ -42,6 +42,8 @@ First of all there are two different ways to generate PDF's. Synchronous (`now`)
 In the background they are basically doing the same thing, but the print `now` endpoints wait for the print job to finish and then returns the result.
 The print `soon` endpoint returns a job id with whicht you can check the job status and collect the result later.
 
+For Node.js there is a client, [elliot-client](/packages/client).
+
 ### Input types
 
 `http` and `https` URL's and raw HTML are supported. To print a local file, send its content as raw HTML.

@@ -74,6 +74,10 @@ export class Elliot {
     this.process?.kill();
   }
 
+  get url(): string {
+    return `http://127.0.0.1:${this.port}`;
+  }
+
   get logs(): string {
     return this.output;
   }

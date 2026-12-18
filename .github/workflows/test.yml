@@ -44,6 +44,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
       - run: pnpm test
+      - run: pnpm --filter elliot-client run check
+      - run: pnpm --filter elliot-client test
       - run: pnpm run test:e2e
 
   # The image on its own, without Redis and Browserless

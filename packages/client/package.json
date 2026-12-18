@@ -1,0 +1,43 @@
+{
+  "name": "elliot-client",
+  "version": "0.1.0",
+  "description": "Client for Elliot, a web service that converts HTML to PDFs with Paged.js.",
+  "license": "MIT",
+  "author": "Valentin Schabschneider",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/valentinschabschneider/elliot.git",
+    "directory": "packages/client"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepack": "tsc",
+    "check": "tsc --noEmit -p test",
+    "test": "node --test test/*.test.ts"
+  },
+  "keywords": [
+    "elliot",
+    "pdf",
+    "pagedjs",
+    "html-to-pdf"
+  ],
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^6.0.0"
+  }
+}
