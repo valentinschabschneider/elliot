@@ -1,6 +1,6 @@
 {
   "name": "elliot-client",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Client for Elliot, a web service that converts HTML to PDFs with Paged.js.",
   "license": "MIT",
   "author": "Valentin Schabschneider",
